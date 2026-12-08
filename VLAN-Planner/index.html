@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VLAN Planner — Subnet &amp; Segmentation Tool</title>
+  <style>
+    :root {
+      --bg-page: #0b0e14;
+      --bg-gradient: radial-gradient(circle at top, #171d2b 0%, #0b0e14 65%);
+      --bg-card: rgba(20, 25, 36, 0.88);
+      --bg-elevated: #192030;
+      --bg-input: #0f141e;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-focus: #38bdf8;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 12px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-gradient: radial-gradient(circle at top, #ffffff 0%, #e2e8f0 100%);
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --bg-elevated: #f8fafc;
+      --bg-input: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-focus: #0284c7;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg-page);
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font-weight: 700;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Controls & Inputs */
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      width: 100%;
+    }
+
+    input.mono, select.mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .pill-btn {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.74rem;
+      font-family: var(--mono);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #06121e;
+      border-color: transparent;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+    }
+
+    .btn-icon {
+      padding: 5px 8px;
+      font-size: 0.8rem;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .status-ok { color: var(--success); }
+    .status-warn { color: var(--warn); }
+    .status-err { color: var(--danger); }
+
+    /* Visual IP Space Map */
+    .space-map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .space-bar {
+      display: flex;
+      height: 26px;
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .space-seg {
+      height: 100%;
+      min-width: 3px;
+      border-right: 1px solid rgba(0, 0, 0, 0.35);
+      transition: opacity 0.15s ease;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .space-seg:hover { opacity: 0.85; }
+
+    .space-seg.free {
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 5px,
+        rgba(148, 163, 184, 0.08) 5px,
+        rgba(148, 163, 184, 0.08) 10px
+      );
+      cursor: default;
+    }
+
+    .space-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Alert Banner */
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .alert.show { display: flex; }
+    .alert-danger {
+      background: var(--danger-soft);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--danger);
+    }
+    .alert-warn {
+      background: var(--warn-soft);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: var(--warn);
+    }
+
+    /* Table */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 1040px;
+    }
+
+    thead {
+      background: var(--bg-elevated);
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    tbody tr.row-error {
+      background: var(--danger-soft);
+    }
+
+    td input[type="text"],
+    td input[type="number"],
+    td select {
+      padding: 5px 7px;
+      font-size: 0.83rem;
+      border-radius: 6px;
+    }
+
+    .col-vid { width: 78px; }
+    .col-name { width: 145px; }
+    .col-zone { width: 130px; }
+    .col-hosts { width: 92px; }
+    .col-cidr { width: 150px; }
+    .col-notes { min-width: 150px; }
+    .col-iso { width: 65px; text-align: center; }
+    .col-actions { width: 105px; text-align: right; white-space: nowrap; }
+
+    .mono-cell {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .zone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .row-flag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--danger);
+      margin-top: 3px;
+    }
+
+    .row-flag.warn { color: var(--warn); }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 8px 0 16px;
+    }
+
+    @media print {
+      body { background: #ffffff; color: #000000; padding: 0; }
+      .header-actions, .table-toolbar, .col-actions, .quick-pills, footer { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">/24</div>
+        <div>
+          <h1>VLAN Planner</h1>
+          <div class="subtitle">Client-side VLSM subnetting &amp; network segmentation planner — stored locally in your browser</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-sm" id="btn-theme" title="Toggle light/dark theme">Theme</button>
+        <button class="btn btn-sm" id="btn-copy-md" title="Copy plan as Markdown table">Copy Markdown</button>
+        <button class="btn btn-sm" id="btn-export-csv">Export CSV</button>
+        <button class="btn btn-sm" id="btn-export-json">Export JSON</button>
+        <label class="btn btn-sm" for="file-import-json" style="cursor:pointer;">
+          Import JSON
+          <input type="file" id="file-import-json" accept=".json,application/json" style="display:none;">
+        </label>
+        <button class="btn btn-sm" onclick="window.print()">Print</button>
+      </div>
+    </header>
+
+    <!-- Network & Allocation Configuration -->
+    <section class="card">
+      <div class="config-grid">
+        <div class="field">
+          <label for="base-cidr">Base Network (Supernet CIDR)</label>
+          <input type="text" id="base-cidr" class="mono" value="10.0.0.0/16" placeholder="e.g. 10.0.0.0/16">
+          <div class="quick-pills">
+            <button type="button" class="pill-btn" data-cidr="10.0.0.0/16">10.0.0.0/16</button>
+            <button type="button" class="pill-btn" data-cidr="172.16.0.0/16">172.16.0.0/16</button>
+            <button type="button" class="pill-btn" data-cidr="192.168.0.0/16">192.168.0.0/16</button>
+            <button type="button" class="pill-btn" data-cidr="10.10.0.0/20">10.10.0.0/20</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="alloc-mode">Subnet Allocation Mode</label>
+          <select id="alloc-mode">
+            <option value="vlsm">Auto-VLSM (Largest-First, No Overlaps)</option>
+            <option value="manual">Manual / Custom CIDRs (With Validation)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="gw-policy">Default Gateway Convention</label>
+          <select id="gw-policy">
+            <option value="first">First Usable IP (.1)</option>
+            <option value="last">Last Usable IP (.254)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="template-select">Load Architecture Template</label>
+          <div style="display:flex; gap:6px;">
+            <select id="template-select">
+              <option value="">-- Choose a template --</option>
+              <option value="homelab">Homelab / Small Office</option>
+              <option value="enterprise">Enterprise Campus</option>
+              <option value="purdue">IT / OT Purdue (PERA)</option>
+              <option value="blank">Blank (Start Fresh)</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="btn-apply-template">Load</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Base Supernet</div>
+        <div class="kpi-value" id="kpi-supernet">10.0.0.0/16</div>
+        <div class="kpi-sub" id="kpi-supernet-range">10.0.0.0 – 10.0.255.255</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total Address Space</div>
+        <div class="kpi-value" id="kpi-total-ips">65,536</div>
+        <div class="kpi-sub" id="kpi-allocated-ips">Allocated: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Remaining Free IPs</div>
+        <div class="kpi-value" id="kpi-free-ips">65,536</div>
+        <div class="kpi-sub" id="kpi-utilization">Utilization: 0.0%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Planned VLANs</div>
+        <div class="kpi-value" id="kpi-vlan-count">0</div>
+        <div class="kpi-sub" id="kpi-total-hosts">Usable hosts: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Validation Status</div>
+        <div class="kpi-value status-ok" id="kpi-status">Clean</div>
+        <div class="kpi-sub" id="kpi-status-detail">No conflicts detected</div>
+      </div>
+    </section>
+
+    <!-- Visual IP Space Map -->
+    <section class="card">
+      <div class="space-map-header">
+        <strong>Address Space Allocation Map</strong>
+        <span id="space-map-summary" class="mono-cell">0% allocated</span>
+      </div>
+      <div class="space-bar" id="space-bar"></div>
+      <div class="space-legend" id="space-legend"></div>
+    </section>
+
+    <!-- VLAN Table -->
+    <section class="card">
+      <div id="alert-box" class="alert alert-danger"></div>
+
+      <div class="table-toolbar">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <strong style="font-size:1rem;">VLAN &amp; Subnet Plan</strong>
+          <input type="text" id="search-filter" placeholder="Filter by ID, name, zone, or CIDR..." style="width:240px; padding:6px 10px; font-size:0.83rem;">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-vlan">+ Add VLAN</button>
+          <button type="button" class="btn btn-sm" id="btn-sort-vid">Sort by VLAN ID</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-clear-all">Clear All</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>VLAN ID</th>
+              <th>Name</th>
+              <th>Zone</th>
+              <th id="th-hosts">Req. Hosts</th>
+              <th>Subnet (CIDR)</th>
+              <th>Mask</th>
+              <th>Gateway</th>
+              <th>Usable Range</th>
+              <th>Broadcast</th>
+              <th>Usable</th>
+              <th title="L2 / Client Isolation">Isolated</th>
+              <th>Notes / Purpose</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="vlan-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      100% client-side — your network plan never leaves your browser. Saved automatically in <code>localStorage</code>.
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'nics_vlan_planner_v1';
+
+      const ZONES = {
+        Management: { color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.16)' },
+        Trusted:    { color: '#34d399', bg: 'rgba(52, 211, 153, 0.16)' },
+        Servers:    { color: '#818cf8', bg: 'rgba(129, 140, 248, 0.16)' },
+        DMZ:        { color: '#fb923c', bg: 'rgba(251, 146, 60, 0.16)' },
+        IoT:        { color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.16)' },
+        Guest:      { color: '#f472b6', bg: 'rgba(244, 114, 182, 0.16)' },
+        'OT / ICS': { color: '#a78bfa', bg: 'rgba(167, 139, 250, 0.16)' },
+        Voice:      { color: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.16)' },
+        Storage:    { color: '#60a5fa', bg: 'rgba(96, 165, 250, 0.16)' }
+      };
+
+      const TEMPLATES = {
+        homelab: {
+          baseCidr: '10.10.0.0/16',
+          vlans: [
+            { vid: 10, name: 'MGMT', zone: 'Management', hosts: 30, manualCidr: '10.10.10.0/27', isolated: false, notes: 'Hypervisors, switches, iDRAC/IPMI' },
+            { vid: 20, name: 'TRUSTED_LAN', zone: 'Trusted', hosts: 120, manualCidr: '10.10.20.0/25', isolated: false, notes: 'Workstations, laptops, personal devices' },
+            { vid: 30, name: 'SERVERS', zone: 'Servers', hosts: 60, manualCidr: '10.10.30.0/26', isolated: false, notes: 'Internal VMs, Docker hosts, DNS/AD' },
+            { vid: 40, name: 'STORAGE', zone: 'Storage', hosts: 14, manualCidr: '10.10.40.0/28', isolated: false, notes: 'NAS, iSCSI / NFS replication' },
+            { vid: 50, name: 'IOT', zone: 'IoT', hosts: 100, manualCidr: '10.10.50.0/25', isolated: true, notes: 'Smart home, cameras, sensors (no WAN/LAN lateral)' },
+            { vid: 60, name: 'GUEST_WIFI', zone: 'Guest', hosts: 50, manualCidr: '10.10.60.0/26', isolated: true, notes: 'Visitor Wi-Fi, internet-only' },
+            { vid: 99, name: 'DMZ', zone: 'DMZ', hosts: 14, manualCidr: '10.10.99.0/28', isolated: true, notes: 'Reverse proxy, public-facing services' }
+          ]
+        },
+        enterprise: {
+          baseCidr: '10.0.0.0/16',
+          vlans: [
+            { vid: 10, name: 'INFRA_MGMT', zone: 'Management', hosts: 120, manualCidr: '10.0.0.0/25', isolated: false, notes: 'Core switches, APs, out-of-band management' },
+            { vid: 20, name: 'CORP_USERS', zone: 'Trusted', hosts: 1000, manualCidr: '10.0.4.0/22', isolated: false, notes: 'Corporate wired & 802.1X wireless' },
+            { vid: 30, name: 'VOIP', zone: 'Voice', hosts: 250, manualCidr: '10.0.8.0/24', isolated: false, notes: 'IP phones & SIP trunks (QoS DSCP EF)' },
+            { vid: 40, name: 'DATACENTER', zone: 'Servers', hosts: 500, manualCidr: '10.0.10.0/23', isolated: false, notes: 'App servers, databases, VDI' },
+            { vid: 50, name: 'PRINTERS_IOT', zone: 'IoT', hosts: 120, manualCidr: '10.0.12.0/25', isolated: true, notes: 'Printers, badge readers, HVAC' },
+            { vid: 60, name: 'GUEST', zone: 'Guest', hosts: 500, manualCidr: '10.0.14.0/23', isolated: true, notes: 'Captive portal guest access' },
+            { vid: 70, name: 'DMZ_EDGE', zone: 'DMZ', hosts: 30, manualCidr: '10.0.16.0/27', isolated: true, notes: 'Edge proxies, VPN concentrators' }
+          ]
+        },
+        purdue: {
+          baseCidr: '172.16.0.0/16',
+          vlans: [
+            { vid: 100, name: 'L5_ENTERPRISE', zone: 'Trusted', hosts: 250, manualCidr: '172.16.100.0/24', isolated: false, notes: 'Purdue Level 5 — Corporate IT / ERP' },
+            { vid: 110, name: 'L4_SITE_BIZ', zone: 'Servers', hosts: 120, manualCidr: '172.16.110.0/25', isolated: false, notes: 'Purdue Level 4 — Site scheduling & logistics' },
+            { vid: 120, name: 'L35_IT_OT_DMZ', zone: 'DMZ', hosts: 30, manualCidr: '172.16.120.0/27', isolated: true, notes: 'Purdue Level 3.5 — Historian mirror, jump hosts, AV' },
+            { vid: 130, name: 'L3_SITE_OPS', zone: 'OT / ICS', hosts: 120, manualCidr: '172.16.130.0/25', isolated: false, notes: 'Purdue Level 3 — MES, batching, local historian' },
+            { vid: 140, name: 'L2_AREA_CTRL', zone: 'OT / ICS', hosts: 250, manualCidr: '172.16.140.0/24', isolated: false, notes: 'Purdue Level 2 — SCADA, HMI stations' },
+            { vid: 150, name: 'L1_BASIC_CTRL', zone: 'OT / ICS', hosts: 250, manualCidr: '172.16.150.0/24', isolated: true, notes: 'Purdue Level 1 — PLCs, RTUs, field controllers' },
+            { vid: 160, name: 'SIS_SAFETY', zone: 'Management', hosts: 30, manualCidr: '172.16.160.0/27', isolated: true, notes: 'Safety Instrumented Systems (air-gapped / strict ACL)' }
+          ]
+        },
+        blank: {
+          baseCidr: '10.0.0.0/16',
+          vlans: []
+        }
+      };
+
+      // --- IPv4 Math Helpers ---
+      function ipToInt(ipStr) {
+        const parts = ipStr.trim().split('.');
+        if (parts.length !== 4) return null;
+        let num = 0;
+        for (let i = 0; i < 4; i++) {
+          if (!/^\d+$/.test(parts[i])) return null;
+          const oct = Number(parts[i]);
+          if (oct < 0 || oct > 255) return null;
+          num = (num * 256) + oct;
+        }
+        return num >>> 0;
+      }
+
+      function intToIp(num) {
+        const u = num >>> 0;
+        return [
+          (u >>> 24) & 255,
+          (u >>> 16) & 255,
+          (u >>> 8) & 255,
+          u & 255
+        ].join('.');
+      }
+
+      function prefixToMaskInt(prefix) {
+        if (prefix <= 0) return 0;
+        if (prefix >= 32) return 0xFFFFFFFF >>> 0;
+        return (0xFFFFFFFF << (32 - prefix)) >>> 0;
+      }
+
+      function parseCidr(cidrStr) {
+        if (!cidrStr || typeof cidrStr !== 'string') return null;
+        const parts = cidrStr.trim().split('/');
+        if (parts.length !== 2) return null;
+        const ipInt = ipToInt(parts[0]);
+        if (ipInt === null) return null;
+        if (!/^\d+$/.test(parts[1])) return null;
+        const prefix = Number(parts[1]);
+        if (prefix < 0 || prefix > 32) return null;
+
+        const mask = prefixToMaskInt(prefix);
+        const network = (ipInt & mask) >>> 0;
+        const size = Math.pow(2, 32 - prefix);
+        const broadcast = (network + size - 1) >>> 0;
+
+        return {
+          ipInt,
+          prefix,
+          mask,
+          maskStr: intToIp(mask),
+          network,
+          networkStr: intToIp(network),
+          broadcast,
+          broadcastStr: intToIp(broadcast),
+          size,
+          cidr: `${intToIp(network)}/${prefix}`
+        };
+      }
+
+      function hostsToPrefix(hosts) {
+        const h = Math.max(1, Math.floor(Number(hosts) || 1));
+        if (h === 1) return 32;
+        if (h === 2) return 31; // RFC 3021 point-to-point
+        const neededTotal = h + 2; // network + broadcast
+        const bits = Math.ceil(Math.log2(neededTotal));
+        return Math.max(0, 32 - bits);
+      }
+
+      function getUsableInfo(parsed, gwPolicy) {
+        if (!parsed) return null;
+        if (parsed.prefix === 32) {
+          return {
+            usableCount: 1,
+            first: parsed.networkStr,
+            last: parsed.networkStr,
+            gateway: parsed.networkStr
+          };
+        }
+        if (parsed.prefix === 31) {
+          return {
+            usableCount: 2,
+            first: parsed.networkStr,
+            last: parsed.broadcastStr,
+            gateway: gwPolicy === 'last' ? parsed.broadcastStr : parsed.networkStr
+          };
+        }
+        const firstInt = (parsed.network + 1) >>> 0;
+        const lastInt = (parsed.broadcast - 1) >>> 0;
+        return {
+          usableCount: parsed.size - 2,
+          first: intToIp(firstInt),
+          last: intToIp(lastInt),
+          gateway: gwPolicy === 'last' ? intToIp(lastInt) : intToIp(firstInt)
+        };
+      }
+
+      // --- State ---
+      let state = {
+        baseCidr: '10.10.0.0/16',
+        allocMode: 'vlsm',
+        gwPolicy: 'first',
+        theme: 'dark',
+        vlans: []
+      };
+
+      let uidCounter = 1;
+      function nextUid() { return uidCounter++; }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.vlans)) {
+              state = {
+                baseCidr: parsed.baseCidr || '10.10.0.0/16',
+                allocMode: parsed.allocMode === 'manual' ? 'manual' : 'vlsm',
+                gwPolicy: parsed.gwPolicy === 'last' ? 'last' : 'first',
+                theme: parsed.theme === 'light' ? 'light' : 'dark',
+                vlans: parsed.vlans.map(v => ({
+                  _uid: nextUid(),
+                  vid: Number(v.vid) || 1,
+                  name: String(v.name || 'VLAN'),
+                  zone: ZONES[v.zone] ? v.zone : 'Trusted',
+                  hosts: Math.max(1, Number(v.hosts) || 10),
+                  manualCidr: String(v.manualCidr || ''),
+                  isolated: Boolean(v.isolated),
+                  notes: String(v.notes || '')
+                }))
+              };
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('Failed to load saved state:', e);
+        }
+        // Default initial template
+        applyTemplate('homelab', false);
+      }
+
+      function saveState() {
+        try {
+          const clean = {
+            baseCidr: state.baseCidr,
+            allocMode: state.allocMode,
+            gwPolicy: state.gwPolicy,
+            theme: state.theme,
+            vlans: state.vlans.map(({ _uid, ...rest }) => rest)
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+        } catch (e) {
+          console.warn('Failed to save state:', e);
+        }
+      }
+
+      function applyTemplate(key, notify = true) {
+        const tpl = TEMPLATES[key];
+        if (!tpl) return;
+        state.baseCidr = tpl.baseCidr;
+        state.vlans = tpl.vlans.map(v => ({ ...v, _uid: nextUid() }));
+        document.getElementById('base-cidr').value = state.baseCidr;
+        saveState();
+        render();
+        if (notify) showToast(`Loaded "${key}" template`);
+      }
+
+      // --- Core Allocation & Validation ---
+      function computePlan() {
+        const base = parseCidr(state.baseCidr);
+        const results = new Map(); // _uid -> computed info
+        const globalErrors = [];
+        const globalWarnings = [];
+
+        if (!base) {
+          globalErrors.push(`Invalid Base Network CIDR: "${state.baseCidr}". Expected format like 10.0.0.0/16.`);
+          return { base: null, results, globalErrors, globalWarnings, allocatedIps: 0 };
+        }
+
+        // Check duplicate VLAN IDs & reserved IDs
+        const vidCounts = new Map();
+        for (const v of state.vlans) {
+          vidCounts.set(v.vid, (vidCounts.get(v.vid) || 0) + 1);
+        }
+
+        if (state.allocMode === 'vlsm') {
+          // Largest-first VLSM allocation
+          const sorted = [...state.vlans]
+            .map(v => ({ v, prefix: hostsToPrefix(v.hosts) }))
+            .sort((a, b) => a.prefix - b.prefix || a.v.vid - b.v.vid);
+
+          let cursor = base.network;
+          for (const item of sorted) {
+            const { v, prefix } = item;
+            const size = Math.pow(2, 32 - prefix);
+            // Align cursor up to multiple of size
+            const alignedStart = Math.ceil(cursor / size) * size;
+            const end = alignedStart + size - 1;
+
+            const flags = [];
+            if (v.vid < 1 || v.vid > 4094) flags.push({ type: 'err', msg: 'VLAN ID must be 1–4094' });
+            if (vidCounts.get(v.vid) > 1) flags.push({ type: 'err', msg: `Duplicate VLAN ID ${v.vid}` });
+            if (v.vid === 1) flags.push({ type: 'warn', msg: 'VLAN 1 is default/reserved on many switches' });
+
+            if (end > base.broadcast || prefix < base.prefix) {
+              flags.push({ type: 'err', msg: 'Exceeds base supernet space' });
+              results.set(v._uid, { parsed: null, usable: null, flags, overlap: false, outOfBounds: true });
+            } else {
+              const parsed = parseCidr(`${intToIp(alignedStart)}/${prefix}`);
+              const usable = getUsableInfo(parsed, state.gwPolicy);
+              results.set(v._uid, { parsed, usable, flags, overlap: false, outOfBounds: false });
+              cursor = end + 1;
+            }
+          }
+        } else {
+          // Manual mode: parse each manualCidr & check bounds + overlaps
+          const validIntervals = [];
+          for (const v of state.vlans) {
+            const flags = [];
+            if (v.vid < 1 || v.vid > 4094) flags.push({ type: 'err', msg: 'VLAN ID must be 1–4094' });
+            if (vidCounts.get(v.vid) > 1) flags.push({ type: 'err', msg: `Duplicate VLAN ID ${v.vid}` });
+            if (v.vid === 1) flags.push({ type: 'warn', msg: 'VLAN 1 is default/reserved' });
+
+            const parsed = parseCidr(v.manualCidr);
+            if (!parsed) {
+              flags.push({ type: 'err', msg: 'Invalid CIDR' });
+              results.set(v._uid, { parsed: null, usable: null, flags, overlap: false, outOfBounds: false });
+              continue;
+            }
+
+            if (parsed.ipInt !== parsed.network) {
+              flags.push({ type: 'warn', msg: `Normalized to ${parsed.cidr}` });
+            }
+
+            const outOfBounds = parsed.network < base.network || parsed.broadcast > base.broadcast;
+            if (outOfBounds) {
+              flags.push({ type: 'err', msg: `Outside ${base.cidr}` });
+            }
+
+            const usable = getUsableInfo(parsed, state.gwPolicy);
+            results.set(v._uid, { parsed, usable, flags, overlap: false, outOfBounds });
+            validIntervals.push({ uid: v._uid, vid: v.vid, name: v.name, start: parsed.network, end: parsed.broadcast });
+          }
+
+          // Pairwise overlap detection
+          for (let i = 0; i < validIntervals.length; i++) {
+            for (let j = i + 1; j < validIntervals.length; j++) {
+              const a = validIntervals[i];
+              const b = validIntervals[j];
+              if (a.start <= b.end && b.start <= a.end) {
+                const resA = results.get(a.uid);
+                const resB = results.get(b.uid);
+                resA.overlap = true;
+                resB.overlap = true;
+                resA.flags.push({ type: 'err', msg: `Overlaps VLAN ${b.vid}` });
+                resB.flags.push({ type: 'err', msg: `Overlaps VLAN ${a.vid}` });
+              }
+            }
+          }
+        }
+
+        // Compute unique allocated IPs (merging overlapping intervals if any)
+        const intervals = [];
+        for (const [uid, res] of results.entries()) {
+          if (res.parsed && !res.outOfBounds) {
+            intervals.push([res.parsed.network, res.parsed.broadcast]);
+          }
+          for (const f of res.flags) {
+            if (f.type === 'err') globalErrors.push(f.msg);
+            else globalWarnings.push(f.msg);
+          }
+        }
+        intervals.sort((a, b) => a[0] - b[0]);
+        let allocatedIps = 0;
+        let curStart = null, curEnd = null;
+        for (const [s, e] of intervals) {
+          if (curStart === null) {
+            curStart = s; curEnd = e;
+          } else if (s <= curEnd + 1) {
+            curEnd = Math.max(curEnd, e);
+          } else {
+            allocatedIps += (curEnd - curStart + 1);
+            curStart = s; curEnd = e;
+          }
+        }
+        if (curStart !== null) allocatedIps += (curEnd - curStart + 1);
+
+        return {
+          base,
+          results,
+          globalErrors: [...new Set(globalErrors)],
+          globalWarnings: [...new Set(globalWarnings)],
+          allocatedIps
+        };
+      }
+
+      // --- Rendering ---
+      function render() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.getElementById('base-cidr').value = state.baseCidr;
+        document.getElementById('alloc-mode').value = state.allocMode;
+        document.getElementById('gw-policy').value = state.gwPolicy;
+        document.getElementById('th-hosts').textContent = state.allocMode === 'vlsm' ? 'Req. Hosts' : 'Est. Hosts';
+
+        const plan = computePlan();
+        const { base, results, globalErrors, globalWarnings, allocatedIps } = plan;
+
+        // KPIs
+        if (base) {
+          document.getElementById('kpi-supernet').textContent = base.cidr;
+          document.getElementById('kpi-supernet-range').textContent = `${base.networkStr} – ${base.broadcastStr}`;
+          document.getElementById('kpi-total-ips').textContent = base.size.toLocaleString();
+          document.getElementById('kpi-allocated-ips').textContent = `Allocated: ${allocatedIps.toLocaleString()}`;
+          const freeIps = Math.max(0, base.size - allocatedIps);
+          document.getElementById('kpi-free-ips').textContent = freeIps.toLocaleString();
+          const utilPct = ((allocatedIps / base.size) * 100).toFixed(1);
+          document.getElementById('kpi-utilization').textContent = `Utilization: ${utilPct}%`;
+          document.getElementById('space-map-summary').textContent = `${utilPct}% allocated (${freeIps.toLocaleString()} free IPs)`;
+        } else {
+          document.getElementById('kpi-supernet').textContent = 'Invalid';
+          document.getElementById('kpi-supernet-range').textContent = 'Fix Base CIDR';
+          document.getElementById('kpi-total-ips').textContent = '—';
+          document.getElementById('kpi-allocated-ips').textContent = '—';
+          document.getElementById('kpi-free-ips').textContent = '—';
+          document.getElementById('kpi-utilization').textContent = '—';
+          document.getElementById('space-map-summary').textContent = 'Invalid base supernet';
+        }
+
+        let totalUsableHosts = 0;
+        for (const res of results.values()) {
+          if (res.usable) totalUsableHosts += res.usable.usableCount;
+        }
+        document.getElementById('kpi-vlan-count').textContent = state.vlans.length;
+        document.getElementById('kpi-total-hosts').textContent = `Usable hosts: ${totalUsableHosts.toLocaleString()}`;
+
+        const kpiStatus = document.getElementById('kpi-status');
+        const kpiDetail = document.getElementById('kpi-status-detail');
+        const alertBox = document.getElementById('alert-box');
+
+        if (globalErrors.length > 0) {
+          kpiStatus.textContent = `${globalErrors.length} Error${globalErrors.length > 1 ? 's' : ''}`;
+          kpiStatus.className = 'kpi-value status-err';
+          kpiDetail.textContent = globalErrors[0];
+          alertBox.className = 'alert alert-danger show';
+          alertBox.textContent = `Conflicts detected: ${globalErrors.join(' • ')}`;
+        } else if (globalWarnings.length > 0) {
+          kpiStatus.textContent = `${globalWarnings.length} Notice`;
+          kpiStatus.className = 'kpi-value status-warn';
+          kpiDetail.textContent = globalWarnings[0];
+          alertBox.className = 'alert alert-warn show';
+          alertBox.textContent = `Notice: ${globalWarnings.join(' • ')}`;
+        } else {
+          kpiStatus.textContent = 'Clean';
+          kpiStatus.className = 'kpi-value status-ok';
+          kpiDetail.textContent = 'No conflicts detected';
+          alertBox.className = 'alert';
+          alertBox.textContent = '';
+        }
+
+        renderSpaceBar(base, results);
+        renderTable(results);
+      }
+
+      function renderSpaceBar(base, results) {
+        const bar = document.getElementById('space-bar');
+        const legend = document.getElementById('space-legend');
+        bar.innerHTML = '';
+        legend.innerHTML = '';
+        if (!base) return;
+
+        const blocks = [];
+        for (const v of state.vlans) {
+          const res = results.get(v._uid);
+          if (res && res.parsed && !res.outOfBounds) {
+            blocks.push({
+              vlan: v,
+              start: res.parsed.network,
+              end: res.parsed.broadcast,
+              size: res.parsed.size,
+              cidr: res.parsed.cidr
+            });
+          }
+        }
+        blocks.sort((a, b) => a.start - b.start);
+
+        let cursor = base.network;
+        const usedZones = new Set();
+
+        for (const b of blocks) {
+          if (b.start > cursor) {
+            const gapSize = b.start - cursor;
+            const gapPct = (gapSize / base.size) * 100;
+            const freeEl = document.createElement('div');
+            freeEl.className = 'space-seg free';
+            freeEl.style.width = `${gapPct}%`;
+            freeEl.title = `Free space: ${intToIp(cursor)} – ${intToIp(b.start - 1)} (${gapSize.toLocaleString()} IPs)`;
+            bar.appendChild(freeEl);
+          }
+
+          const segStart = Math.max(cursor, b.start);
+          if (b.end >= segStart) {
+            const segSize = b.end - segStart + 1;
+            const segPct = (segSize / base.size) * 100;
+            const zColor = (ZONES[b.vlan.zone] || ZONES.Trusted).color;
+            usedZones.add(b.vlan.zone);
+
+            const seg = document.createElement('div');
+            seg.className = 'space-seg';
+            seg.style.width = `${segPct}%`;
+            seg.style.background = zColor;
+            seg.title = `VLAN ${b.vlan.vid} (${b.vlan.name}) — ${b.cidr} (${b.size.toLocaleString()} IPs)`;
+            bar.appendChild(seg);
+            cursor = b.end + 1;
+          }
+        }
+
+        if (cursor <= base.broadcast) {
+          const tailSize = base.broadcast - cursor + 1;
+          const tailPct = (tailSize / base.size) * 100;
+          const freeEl = document.createElement('div');
+          freeEl.className = 'space-seg free';
+          freeEl.style.width = `${tailPct}%`;
+          freeEl.title = `Free space: ${intToIp(cursor)} – ${intToIp(base.broadcast)} (${tailSize.toLocaleString()} IPs)`;
+          bar.appendChild(freeEl);
+        }
+
+        for (const zName of usedZones) {
+          const item = document.createElement('span');
+          item.className = 'legend-item';
+          item.innerHTML = `<span class="legend-dot" style="background:${ZONES[zName].color}"></span>${zName}`;
+          legend.appendChild(item);
+        }
+        const freeItem = document.createElement('span');
+        freeItem.className = 'legend-item';
+        freeItem.innerHTML = `<span class="legend-dot" style="border:1px solid var(--text-muted)"></span>Unallocated`;
+        legend.appendChild(freeItem);
+      }
+
+      function renderTable(results) {
+        const tbody = document.getElementById('vlan-tbody');
+        const filter = document.getElementById('search-filter').value.trim().toLowerCase();
+        tbody.innerHTML = '';
+
+        const filtered = state.vlans.filter(v => {
+          if (!filter) return true;
+          const res = results.get(v._uid);
+          const cidr = res?.parsed?.cidr || v.manualCidr || '';
+          return (
+            String(v.vid).includes(filter) ||
+            v.name.toLowerCase().includes(filter) ||
+            v.zone.toLowerCase().includes(filter) ||
+            v.notes.toLowerCase().includes(filter) ||
+            cidr.toLowerCase().includes(filter)
+          );
+        });
+
+        if (filtered.length === 0) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td colspan="13" style="text-align:center; padding:26px; color:var(--text-muted);">No VLANs match. Click <strong>+ Add VLAN</strong> or load a template above.</td>`;
+          tbody.appendChild(tr);
+          return;
+        }
+
+        for (const v of filtered) {
+          const res = results.get(v._uid);
+          const hasError = res && res.flags.some(f => f.type === 'err');
+          const tr = document.createElement('tr');
+          if (hasError) tr.className = 'row-error';
+
+          const zoneOptions = Object.keys(ZONES).map(z =>
+            `<option value="${z}" ${v.zone === z ? 'selected' : ''}>${z}</option>`
+          ).join('');
+
+          const cidrCell = state.allocMode === 'manual'
+            ? `<input type="text" class="mono" data-field="manualCidr" value="${escapeAttr(v.manualCidr || res?.parsed?.cidr || '')}" placeholder="10.0.10.0/24">`
+            : `<span class="mono-cell">${res?.parsed ? res.parsed.cidr : '—'}</span>`;
+
+          const flagHtml = res && res.flags.length > 0
+            ? res.flags.map(f => `<div class="row-flag ${f.type === 'warn' ? 'warn' : ''}">${escapeHtml(f.msg)}</div>`).join('')
+            : '';
+
+          const zStyle = ZONES[v.zone] || ZONES.Trusted;
+
+          tr.innerHTML = `
+            <td class="col-vid">
+              <input type="number" class="mono" min="1" max="4094" data-field="vid" value="${v.vid}">
+            </td>
+            <td class="col-name">
+              <input type="text" data-field="name" value="${escapeAttr(v.name)}">
+            </td>
+            <td class="col-zone">
+              <select data-field="zone" style="border-left: 3px solid ${zStyle.color};">${zoneOptions}</select>
+            </td>
+            <td class="col-hosts">
+              <input type="number" class="mono" min="1" data-field="hosts" value="${v.hosts}">
+            </td>
+            <td class="col-cidr">
+              ${cidrCell}
+              ${flagHtml}
+            </td>
+            <td class="mono-cell">${res?.parsed ? res.parsed.maskStr : '—'}</td>
+            <td class="mono-cell">${res?.usable ? res.usable.gateway : '—'}</td>
+            <td class="mono-cell">${res?.usable ? `${res.usable.first} – ${res.usable.last}` : '—'}</td>
+            <td class="mono-cell">${res?.parsed ? res.parsed.broadcastStr : '—'}</td>
+            <td class="mono-cell">${res?.usable ? res.usable.usableCount.toLocaleString() : '—'}</td>
+            <td class="col-iso">
+              <input type="checkbox" data-field="isolated" ${v.isolated ? 'checked' : ''} title="Host / L2 Isolation">
+            </td>
+            <td class="col-notes">
+              <input type="text" data-field="notes" value="${escapeAttr(v.notes)}" placeholder="Purpose / ACL notes">
+            </td>
+            <td class="col-actions">
+              <button type="button" class="btn btn-icon" data-action="dup" title="Duplicate VLAN">⧉</button>
+              <button type="button" class="btn btn-icon btn-danger" data-action="del" title="Delete VLAN">✕</button>
+            </td>
+          `;
+
+          // Wire inline edits
+          tr.querySelectorAll('input, select').forEach(el => {
+            const field = el.dataset.field;
+            const eventName = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'change';
+            el.addEventListener(eventName, () => {
+              if (field === 'vid') v.vid = Math.max(1, Math.min(4094, Number(el.value) || 1));
+              else if (field === 'hosts') v.hosts = Math.max(1, Number(el.value) || 1);
+              else if (field === 'isolated') v.isolated = el.checked;
+              else v[field] = el.value;
+              saveState();
+              render();
+            });
+          });
+
+          tr.querySelector('[data-action="dup"]').addEventListener('click', () => {
+            const maxVid = state.vlans.reduce((m, x) => Math.max(m, x.vid), 0);
+            state.vlans.push({
+              ...v,
+              _uid: nextUid(),
+              vid: Math.min(4094, maxVid + 10),
+              name: `${v.name}_COPY`
+            });
+            saveState();
+            render();
+          });
+
+          tr.querySelector('[data-action="del"]').addEventListener('click', () => {
+            state.vlans = state.vlans.filter(x => x._uid !== v._uid);
+            saveState();
+            render();
+          });
+
+          tbody.appendChild(tr);
+        }
+      }
+
+      // --- Utilities & Exports ---
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function escapeAttr(s) {
+        return escapeHtml(s).replace(/"/g, '&quot;');
+      }
+
+      function csvEscape(s) {
+        const str = String(s ?? '');
+        if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
+        return str;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportCsv() {
+        const { results } = computePlan();
+        const headers = ['VLAN_ID', 'Name', 'Zone', 'Req_Hosts', 'Subnet_CIDR', 'Mask', 'Gateway', 'Usable_Range', 'Broadcast', 'Usable_Hosts', 'Isolated', 'Notes'];
+        const rows = [headers.join(',')];
+        for (const v of state.vlans) {
+          const r = results.get(v._uid);
+          rows.push([
+            v.vid,
+            v.name,
+            v.zone,
+            v.hosts,
+            r?.parsed?.cidr || '',
+            r?.parsed?.maskStr || '',
+            r?.usable?.gateway || '',
+            r?.usable ? `${r.usable.first} - ${r.usable.last}` : '',
+            r?.parsed?.broadcastStr || '',
+            r?.usable?.usableCount || 0,
+            v.isolated ? 'Yes' : 'No',
+            v.notes
+          ].map(csvEscape).join(','));
+        }
+        downloadFile('vlan-plan.csv', rows.join('\n'), 'text/csv;charset=utf-8');
+        showToast('Exported vlan-plan.csv');
+      }
+
+      function exportJson() {
+        const { results } = computePlan();
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          baseCidr: state.baseCidr,
+          allocMode: state.allocMode,
+          gwPolicy: state.gwPolicy,
+          vlans: state.vlans.map(v => {
+            const r = results.get(v._uid);
+            return {
+              vid: v.vid,
+              name: v.name,
+              zone: v.zone,
+              hosts: v.hosts,
+              manualCidr: r?.parsed?.cidr || v.manualCidr,
+              mask: r?.parsed?.maskStr || null,
+              gateway: r?.usable?.gateway || null,
+              usableRange: r?.usable ? `${r.usable.first} - ${r.usable.last}` : null,
+              broadcast: r?.parsed?.broadcastStr || null,
+              usableHosts: r?.usable?.usableCount || 0,
+              isolated: v.isolated,
+              notes: v.notes
+            };
+          })
+        };
+        downloadFile('vlan-plan.json', JSON.stringify(payload, null, 2), 'application/json');
+        showToast('Exported vlan-plan.json');
+      }
+
+      function copyMarkdown() {
+        const { results } = computePlan();
+        const lines = [
+          `### VLAN Plan (${state.baseCidr})`,
+          '',
+          '| VLAN | Name | Zone | Subnet | Mask | Gateway | Usable Range | Usable | Isolated | Notes |',
+          '| ---: | :--- | :--- | :--- | :--- | :--- | :--- | ---: | :---: | :--- |'
+        ];
+        for (const v of state.vlans) {
+          const r = results.get(v._uid);
+          lines.push(`| ${v.vid} | ${v.name} | ${v.zone} | \`${r?.parsed?.cidr || '—'}\` | \`${r?.parsed?.maskStr || '—'}\` | \`${r?.usable?.gateway || '—'}\` | \`${r?.usable ? `${r.usable.first}–${r.usable.last}` : '—'}\` | ${r?.usable?.usableCount ?? 0} | ${v.isolated ? 'Yes' : 'No'} | ${v.notes.replace(/\|/g, '\\|')} |`);
+        }
+        navigator.clipboard.writeText(lines.join('\n')).then(
+          () => showToast('Copied Markdown table to clipboard'),
+          () => showToast('Clipboard permission denied')
+        );
+      }
+
+      // --- Event Listeners ---
+      document.getElementById('base-cidr').addEventListener('change', (e) => {
+        state.baseCidr = e.target.value.trim();
+        saveState();
+        render();
+      });
+
+      document.querySelectorAll('.pill-btn[data-cidr]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.baseCidr = btn.dataset.cidr;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('alloc-mode').addEventListener('change', (e) => {
+        const prevMode = state.allocMode;
+        state.allocMode = e.target.value;
+        // When switching from VLSM to Manual, seed empty manualCidr values with calculated CIDRs
+        if (prevMode === 'vlsm' && state.allocMode === 'manual') {
+          const prevPlan = computePlanForMode('vlsm');
+          for (const v of state.vlans) {
+            const r = prevPlan.results.get(v._uid);
+            if (r?.parsed) v.manualCidr = r.parsed.cidr;
+          }
+        }
+        saveState();
+        render();
+      });
+
+      function computePlanForMode(mode) {
+        const saved = state.allocMode;
+        state.allocMode = mode;
+        const p = computePlan();
+        state.allocMode = saved;
+        return p;
+      }
+
+      document.getElementById('gw-policy').addEventListener('change', (e) => {
+        state.gwPolicy = e.target.value;
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-apply-template').addEventListener('click', () => {
+        const key = document.getElementById('template-select').value;
+        if (!key) return;
+        applyTemplate(key, true);
+      });
+
+      document.getElementById('btn-add-vlan').addEventListener('click', () => {
+        const maxVid = state.vlans.reduce((m, x) => Math.max(m, x.vid), 0);
+        const newVid = Math.min(4094, maxVid === 0 ? 10 : maxVid + 10);
+        state.vlans.push({
+          _uid: nextUid(),
+          vid: newVid,
+          name: `VLAN_${newVid}`,
+          zone: 'Trusted',
+          hosts: 30,
+          manualCidr: '',
+          isolated: false,
+          notes: ''
+        });
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-sort-vid').addEventListener('click', () => {
+        state.vlans.sort((a, b) => a.vid - b.vid);
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        if (state.vlans.length === 0) return;
+        state.vlans = [];
+        saveState();
+        render();
+        showToast('Cleared all VLANs');
+      });
+
+      document.getElementById('search-filter').addEventListener('input', render);
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+      document.getElementById('btn-export-json').addEventListener('click', exportJson);
+      document.getElementById('btn-copy-md').addEventListener('click', copyMarkdown);
+
+      document.getElementById('file-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data || !Array.isArray(data.vlans)) throw new Error('Invalid format');
+            state.baseCidr = data.baseCidr || state.baseCidr;
+            state.allocMode = data.allocMode === 'manual' ? 'manual' : 'vlsm';
+            state.gwPolicy = data.gwPolicy === 'last' ? 'last' : 'first';
+            state.vlans = data.vlans.map(v => ({
+              _uid: nextUid(),
+              vid: Number(v.vid) || 1,
+              name: String(v.name || 'VLAN'),
+              zone: ZONES[v.zone] ? v.zone : 'Trusted',
+              hosts: Math.max(1, Number(v.hosts) || 10),
+              manualCidr: String(v.manualCidr || ''),
+              isolated: Boolean(v.isolated),
+              notes: String(v.notes || '')
+            }));
+            saveState();
+            render();
+            showToast(`Imported ${state.vlans.length} VLANs`);
+          } catch (err) {
+            showToast('Failed to import JSON: invalid file');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Init
+      loadState();
+      render();
+    })();
+  </script>
+</body>
+</html>
