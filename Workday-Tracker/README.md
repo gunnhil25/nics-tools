@@ -2,6 +2,8 @@
 
 A lightweight, single-file browser utility for tracking daily shift progress in real time.
 
+**[Launch Workday Tracker](https://gunnhil25.github.io/nics-tools/Workday-Tracker/)** *(via GitHub Pages)*
+
 ---
 
 ## Features
@@ -22,7 +24,7 @@ A lightweight, single-file browser utility for tracking daily shift progress in 
 
 No build step, server, or dependencies are required:
 
-1. Open `workday_tracker.html` directly in any modern web browser (or host it via a static site such as GitHub Pages).
+1. Open [the live app](https://gunnhil25.github.io/nics-tools/Workday-Tracker/) (or open `index.html` directly in any modern web browser).
 2. Set your **Start Shift** and **Finish Shift** times.
 3. Keep the tab open to monitor progress throughout the day.
 
@@ -30,4 +32,4 @@ No build step, server, or dependencies are required:
 
 ## Files
 
-- `workday_tracker.html` — Self-contained HTML5, CSS, and vanilla JavaScript application.
+- `index.html` — Self-contained HTML5, CSS, and vanilla JavaScript application.
