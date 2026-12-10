@@ -10,6 +10,7 @@ A personal monorepo of standalone utilities, small web apps, and scripts.
 | :--- | :--- | :--- | :--- | :--- |
 | **`Workday-Tracker/`** | HTML5, Vanilla CSS, JS | Lightweight shift progress and workday countdown tracker with `localStorage` persistence and an end-of-shift fireworks celebration. | [README](Workday-Tracker/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/Workday-Tracker/) |
 | **`VLAN-Planner/`** | HTML5, Vanilla CSS, JS | Client-side VLSM subnetting and VLAN segmentation planner with visual IP space map, templates, and CSV/JSON/Markdown export. | [README](VLAN-Planner/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/VLAN-Planner/) |
+| **`Rack-Planner/`** | HTML5, Vanilla CSS, JS | Interactive visual 19" server &amp; network rack builder with drag-and-drop U slots, power estimation, and CSV/JSON/Markdown export. | [README](Rack-Planner/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/Rack-Planner/) |
 
 ---
 
@@ -18,6 +19,9 @@ A personal monorepo of standalone utilities, small web apps, and scripts.
 ```text
 nics-tools/
 ├── README.md
+├── Rack-Planner/
+│   ├── README.md
+│   └── index.html
 ├── VLAN-Planner/
 │   ├── README.md
 │   └── index.html

@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rack Planner — Visual Server &amp; Network Rack Builder</title>
+  <style>
+    :root {
+      --bg-page: #0b0e14;
+      --bg-gradient: radial-gradient(circle at top, #171d2b 0%, #0b0e14 65%);
+      --bg-card: rgba(20, 25, 36, 0.9);
+      --bg-elevated: #182030;
+      --bg-input: #0f141e;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-focus: #38bdf8;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --success: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --rack-frame: #0c1018;
+      --rack-rail: #1f2737;
+      --rack-slot: #111622;
+      --rack-slot-border: rgba(255, 255, 255, 0.06);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 12px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --u-height: 36px;
+    }
+
+    html[data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-gradient: radial-gradient(circle at top, #ffffff 0%, #e2e8f0 100%);
+      --bg-card: rgba(255, 255, 255, 0.95);
+      --bg-elevated: #f8fafc;
+      --bg-input: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-focus: #0284c7;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --success: #059669;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --rack-frame: #1e293b;
+      --rack-rail: #334155;
+      --rack-slot: #0f172a;
+      --rack-slot-border: rgba(255, 255, 255, 0.08);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg-page);
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding: 16px 20px;
+    }
+
+    .container {
+      max-width: 1760px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font-weight: 700;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+    }
+
+    h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+    .subtitle { font-size: 0.85rem; color: var(--text-secondary); }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #06121e; border-color: transparent; }
+    .btn-primary:hover { background: var(--accent-hover); color: #ffffff; }
+    .btn-danger { color: var(--danger); }
+    .btn-danger:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+      width: 100%;
+    }
+
+    input.mono, select.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    input:focus, select:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    /* Config Grid */
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .pill-btn {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.74rem;
+      font-family: var(--mono);
+      cursor: pointer;
+    }
+    .pill-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; font-family: var(--mono); }
+    .status-ok { color: var(--success); }
+    .status-err { color: var(--danger); }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(430px, 560px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* Visual Rack Cabinet */
+    .rack-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .rack-cabinet {
+      background: var(--rack-frame);
+      border: 3px solid #2b3548;
+      border-radius: 10px;
+      padding: 12px 10px;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.7), 0 12px 28px rgba(0, 0, 0, 0.4);
+      user-select: none;
+    }
+
+    .rack-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 6px 8px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: #94a3b8;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 8px;
+    }
+
+    .rack-body {
+      display: grid;
+      grid-template-columns: 42px 1fr 22px;
+      gap: 0;
+      position: relative;
+    }
+
+    .rack-rail-left,
+    .rack-rail-right {
+      background: var(--rack-rail);
+      display: flex;
+      flex-direction: column;
+      border-radius: 4px;
+    }
+
+    .rack-rail-left { border-right: 1px solid rgba(255, 255, 255, 0.1); }
+    .rack-rail-right { border-left: 1px solid rgba(255, 255, 255, 0.1); }
+
+    .rail-u {
+      height: var(--u-height);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94a3b8;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      position: relative;
+    }
+
+    .rail-u:last-child { border-bottom: none; }
+
+    .rail-holes {
+      width: 6px;
+      height: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .rail-hole {
+      width: 4px;
+      height: 4px;
+      border-radius: 1px;
+      background: #0b0e14;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .rack-slots-col {
+      position: relative;
+      background: var(--rack-slot);
+    }
+
+    .u-slot {
+      height: var(--u-height);
+      border-bottom: 1px dashed var(--rack-slot-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      color: rgba(148, 163, 184, 0.25);
+      font-family: var(--mono);
+      transition: background 0.12s ease;
+    }
+
+    .u-slot:last-child { border-bottom: none; }
+    .u-slot.drop-valid { background: rgba(52, 211, 153, 0.2); outline: 1px dashed var(--success); }
+    .u-slot.drop-invalid { background: rgba(248, 113, 113, 0.24); outline: 1px dashed var(--danger); }
+
+    /* Device Block Overlay */
+    .device-block {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      gap: 8px;
+      cursor: grab;
+      overflow: hidden;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.1s ease, box-shadow 0.12s ease;
+      z-index: 2;
+    }
+
+    .device-block:hover {
+      box-shadow: 0 0 0 2px var(--accent), 0 6px 14px rgba(0, 0, 0, 0.55);
+      z-index: 4;
+    }
+
+    .device-block.selected {
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--accent);
+      z-index: 5;
+    }
+
+    .device-block.conflict {
+      outline: 2px solid var(--danger);
+      box-shadow: 0 0 12px rgba(248, 113, 113, 0.6);
+      z-index: 6;
+    }
+
+    .device-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .device-leds {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 5px #34d399;
+    }
+
+    .led.amber { background: #fbbf24; box-shadow: 0 0 4px #fbbf24; }
+    .led.blue { background: #38bdf8; box-shadow: 0 0 4px #38bdf8; }
+
+    .device-title {
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .device-meta {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: rgba(241, 245, 249, 0.82);
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .device-ports {
+      display: flex;
+      gap: 2px;
+      opacity: 0.45;
+      flex-shrink: 0;
+    }
+
+    .port-dot {
+      width: 5px;
+      height: 7px;
+      background: #0b0e14;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 1px;
+    }
+
+    /* Right Panel */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+    }
+
+    .palette-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .palette-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .palette-name { font-size: 0.82rem; font-weight: 600; }
+    .palette-sub { font-size: 0.72rem; font-family: var(--mono); color: var(--text-secondary); }
+
+    /* Inspector Form */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    /* Equipment Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    thead { background: var(--bg-elevated); }
+    th {
+      text-align: left;
+      padding: 9px 10px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
+    tbody tr.row-selected { background: var(--accent-soft); }
+    tbody tr.row-error { background: var(--danger-soft); }
+
+    .cat-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .mono-cell { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 6px 0 14px;
+    }
+
+    @media print {
+      body { background: #ffffff; color: #000000; padding: 0; }
+      .header-actions, .quick-pills, #palette-card, #inspector-card, .col-actions, footer { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">42U</div>
+        <div>
+          <h1>Rack Planner</h1>
+          <div class="subtitle">Visual 19&quot; server &amp; network rack builder — drag &amp; drop U slots, stored locally in your browser</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-sm" id="btn-theme">Theme</button>
+        <button class="btn btn-sm" id="btn-copy-md">Copy Markdown</button>
+        <button class="btn btn-sm" id="btn-export-csv">Export CSV</button>
+        <button class="btn btn-sm" id="btn-export-json">Export JSON</button>
+        <label class="btn btn-sm" for="file-import-json" style="cursor:pointer;">
+          Import JSON
+          <input type="file" id="file-import-json" accept=".json,application/json" style="display:none;">
+        </label>
+        <button class="btn btn-sm" onclick="window.print()">Print</button>
+      </div>
+    </header>
+
+    <!-- Rack Configuration -->
+    <section class="card">
+      <div class="config-grid">
+        <div class="field">
+          <label for="rack-name">Rack Name</label>
+          <input type="text" id="rack-name" value="Homelab 18U Rack">
+        </div>
+
+        <div class="field">
+          <label for="rack-size">Rack Height (U)</label>
+          <input type="number" id="rack-size" class="mono" min="4" max="48" value="18">
+          <div class="quick-pills">
+            <button type="button" class="pill-btn" data-size="9">9U</button>
+            <button type="button" class="pill-btn" data-size="12">12U</button>
+            <button type="button" class="pill-btn" data-size="18">18U</button>
+            <button type="button" class="pill-btn" data-size="24">24U</button>
+            <button type="button" class="pill-btn" data-size="42">42U</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rack-direction">U Numbering</label>
+          <select id="rack-direction">
+            <option value="bottom-up">Bottom-to-Top (1U at bottom · EIA-310)</option>
+            <option value="top-down">Top-to-Bottom (1U at top)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="template-select">Load Rack Template</label>
+          <div style="display:flex; gap:6px;">
+            <select id="template-select">
+              <option value="">-- Choose a template --</option>
+              <option value="homelab18">Homelab Network + Server (18U)</option>
+              <option value="closet12">Network Closet (12U)</option>
+              <option value="blank">Blank Rack</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="btn-apply-template">Load</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Rack Capacity</div>
+        <div class="kpi-value" id="kpi-capacity">0U / 18U</div>
+        <div class="kpi-sub" id="kpi-free-u">18U free · 0% used</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Mounted Devices</div>
+        <div class="kpi-value" id="kpi-devices">0</div>
+        <div class="kpi-sub" id="kpi-largest">Click rack or palette to add</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Estimated Power</div>
+        <div class="kpi-value" id="kpi-watts">0 W</div>
+        <div class="kpi-sub" id="kpi-amps">0.0 A @ 120V · 0.0 A @ 240V</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Layout Status</div>
+        <div class="kpi-value status-ok" id="kpi-status">Clean</div>
+        <div class="kpi-sub" id="kpi-status-detail">No U collisions</div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Visual Rack + Controls -->
+    <div class="workspace">
+      <!-- Left: Visual Rack -->
+      <section class="card">
+        <div class="rack-header">
+          <strong id="rack-title-display">Homelab 18U Rack</strong>
+          <span class="subtitle">Drag devices to move · Click to edit</span>
+        </div>
+        <div class="rack-cabinet">
+          <div class="rack-top-bar">
+            <span>EIA-310 · 19&quot; RACK</span>
+            <span id="rack-top-u">18U</span>
+          </div>
+          <div class="rack-body">
+            <div class="rack-rail-left" id="rack-rail-left"></div>
+            <div class="rack-slots-col" id="rack-slots-col"></div>
+            <div class="rack-rail-right" id="rack-rail-right"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Palette, Inspector, and Equipment List -->
+      <div class="right-col">
+        <section class="card" id="palette-card">
+          <div class="section-title">
+            <span>Quick-Add Equipment</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-add-custom">+ Custom Device</button>
+          </div>
+          <div class="palette-grid" id="palette-grid"></div>
+        </section>
+
+        <section class="card" id="inspector-card">
+          <div class="section-title">
+            <span id="inspector-heading">Device Inspector</span>
+            <button type="button" class="btn btn-sm btn-danger" id="btn-delete-selected" style="display:none;">Delete Device</button>
+          </div>
+          <div id="inspector-empty" class="subtitle">Select any device in the rack or table below to edit its name, U position, height, category, or power draw.</div>
+          <div id="inspector-form" class="inspector-grid" style="display:none;">
+            <div class="field">
+              <label for="ed-name">Device Name</label>
+              <input type="text" id="ed-name">
+            </div>
+            <div class="field">
+              <label for="ed-category">Category</label>
+              <select id="ed-category"></select>
+            </div>
+            <div class="field">
+              <label for="ed-start">Start U (Bottom-most U)</label>
+              <input type="number" id="ed-start" class="mono" min="1" max="48">
+            </div>
+            <div class="field">
+              <label for="ed-height">Height (U)</label>
+              <input type="number" id="ed-height" class="mono" min="1" max="24">
+            </div>
+            <div class="field">
+              <label for="ed-watts">Power (Watts)</label>
+              <input type="number" id="ed-watts" class="mono" min="0" step="5">
+            </div>
+            <div class="field">
+              <label for="ed-notes">Model / Notes</label>
+              <input type="text" id="ed-notes" placeholder="e.g. UniFi USW-Pro-24">
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">
+            <span>Bill of Materials &amp; U Map</span>
+            <button type="button" class="btn btn-sm btn-danger" id="btn-clear-rack">Clear Rack</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>U Span</th>
+                  <th>Size</th>
+                  <th>Device</th>
+                  <th>Category</th>
+                  <th>Power</th>
+                  <th>Model / Notes</th>
+                  <th class="col-actions" style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bom-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      100% client-side — your rack layout never leaves your browser. Saved automatically in <code>localStorage</code>.
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'nics_rack_planner_v1';
+      const U_PX = 36;
+
+      const CATEGORIES = {
+        'Patch Panel':    { color: '#475569', bg: 'linear-gradient(180deg, #3b4658, #27303f)', ports: 12 },
+        'Switch':         { color: '#0284c7', bg: 'linear-gradient(180deg, #0c4a6e, #082f49)', ports: 12 },
+        'Router / FW':    { color: '#059669', bg: 'linear-gradient(180deg, #065f46, #064e3b)', ports: 6 },
+        'Server':         { color: '#4f46e5', bg: 'linear-gradient(180deg, #3730a3, #272275)', ports: 4 },
+        'Storage / NAS':  { color: '#7c3aed', bg: 'linear-gradient(180deg, #5b21b6, #3b1578)', ports: 4 },
+        'UPS / Power':    { color: '#d97706', bg: 'linear-gradient(180deg, #92400e, #662b08)', ports: 0 },
+        'PDU':            { color: '#dc2626', bg: 'linear-gradient(180deg, #7f1d1d, #571212)', ports: 8 },
+        'Shelf / Tray':   { color: '#64748b', bg: 'linear-gradient(180deg, #334155, #1e293b)', ports: 0 },
+        'Cable Mgmt':     { color: '#334155', bg: 'linear-gradient(180deg, #1f2937, #111827)', ports: 0 },
+        'KVM / Console':  { color: '#0d9488', bg: 'linear-gradient(180deg, #115e59, #0c423e)', ports: 2 }
+      };
+
+      const PALETTE = [
+        { name: '24-Port Patch Panel', category: 'Patch Panel', height: 1, watts: 0, notes: 'Cat6A Keystone' },
+        { name: '24-Port PoE Switch', category: 'Switch', height: 1, watts: 45, notes: 'Core / Access L2+' },
+        { name: 'Firewall / Router', category: 'Router / FW', height: 1, watts: 30, notes: 'WAN + VLAN routing' },
+        { name: '1U Compute Node', category: 'Server', height: 1, watts: 90, notes: 'Proxmox / Hypervisor' },
+        { name: '2U Storage / NAS', category: 'Storage / NAS', height: 2, watts: 120, notes: 'TrueNAS / ZFS array' },
+        { name: '4U Storage Chassis', category: 'Storage / NAS', height: 4, watts: 220, notes: '24-bay JBOD / Server' },
+        { name: '2U Rackmount UPS', category: 'UPS / Power', height: 2, watts: 15, notes: '1500VA Sinewave' },
+        { name: '1U Rack PDU', category: 'PDU', height: 1, watts: 0, notes: '8-Outlet Switched' },
+        { name: '1U Brush / Cable Mgmt', category: 'Cable Mgmt', height: 1, watts: 0, notes: 'Pass-through' },
+        { name: '1U Vented Shelf', category: 'Shelf / Tray', height: 1, watts: 25, notes: 'Modem / Mini-PCs' }
+      ];
+
+      const TEMPLATES = {
+        homelab18: {
+          name: 'Homelab 18U Rack',
+          size: 18,
+          direction: 'bottom-up',
+          items: [
+            { name: 'UPS 1500VA', category: 'UPS / Power', startU: 1, height: 2, watts: 15, notes: 'Battery backup' },
+            { name: 'TrueNAS 2U', category: 'Storage / NAS', startU: 3, height: 2, watts: 110, notes: '8-bay ZFS pool' },
+            { name: 'Proxmox Node 1', category: 'Server', startU: 5, height: 1, watts: 85, notes: 'R240 / Xeon' },
+            { name: 'Vented Shelf', category: 'Shelf / Tray', startU: 7, height: 1, watts: 20, notes: 'ISP ONT + Pi-hole' },
+            { name: 'Brush Panel', category: 'Cable Mgmt', startU: 13, height: 1, watts: 0, notes: 'Cable pass-through' },
+            { name: 'Core PoE Switch', category: 'Switch', startU: 14, height: 1, watts: 45, notes: '24-Port 2.5G PoE+' },
+            { name: 'Patch Panel 24p', category: 'Patch Panel', startU: 15, height: 1, watts: 0, notes: 'Cat6A' },
+            { name: 'Gateway / Firewall', category: 'Router / FW', startU: 16, height: 1, watts: 28, notes: '10G SFP+ WAN' },
+            { name: 'Rack PDU', category: 'PDU', startU: 18, height: 1, watts: 0, notes: '8-Outlet' }
+          ]
+        },
+        closet12: {
+          name: 'Network Closet 12U',
+          size: 12,
+          direction: 'bottom-up',
+          items: [
+            { name: '1U Rack UPS', category: 'UPS / Power', startU: 1, height: 1, watts: 10, notes: '500VA' },
+            { name: 'ISP / Modem Shelf', category: 'Shelf / Tray', startU: 3, height: 1, watts: 18, notes: 'Fiber ONT' },
+            { name: 'Firewall', category: 'Router / FW', startU: 6, height: 1, watts: 25, notes: 'Edge router' },
+            { name: 'Patch Panel A', category: 'Patch Panel', startU: 8, height: 1, watts: 0, notes: 'Drops 1–24' },
+            { name: '48-Port PoE Switch', category: 'Switch', startU: 9, height: 1, watts: 65, notes: 'APs & Cameras' },
+            { name: 'Patch Panel B', category: 'Patch Panel', startU: 10, height: 1, watts: 0, notes: 'Drops 25–48' },
+            { name: '1U PDU', category: 'PDU', startU: 12, height: 1, watts: 0, notes: 'Top power' }
+          ]
+        },
+        blank: {
+          name: 'My 18U Rack',
+          size: 18,
+          direction: 'bottom-up',
+          items: []
+        }
+      };
+
+      let uidCounter = 1;
+      function nextId() { return uidCounter++; }
+
+      let state = {
+        name: 'Homelab 18U Rack',
+        size: 18,
+        direction: 'bottom-up',
+        theme: 'dark',
+        selectedId: null,
+        items: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.items)) {
+              state = {
+                name: String(parsed.name || 'My Rack'),
+                size: Math.max(4, Math.min(48, Number(parsed.size) || 18)),
+                direction: parsed.direction === 'top-down' ? 'top-down' : 'bottom-up',
+                theme: parsed.theme === 'light' ? 'light' : 'dark',
+                selectedId: null,
+                items: parsed.items.map(it => ({
+                  id: nextId(),
+                  name: String(it.name || 'Device'),
+                  category: CATEGORIES[it.category] ? it.category : 'Server',
+                  startU: Math.max(1, Number(it.startU) || 1),
+                  height: Math.max(1, Number(it.height) || 1),
+                  watts: Math.max(0, Number(it.watts) || 0),
+                  notes: String(it.notes || '')
+                }))
+              };
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('Failed to load state:', e);
+        }
+        applyTemplate('homelab18', false);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            name: state.name,
+            size: state.size,
+            direction: state.direction,
+            theme: state.theme,
+            items: state.items.map(({ id, ...rest }) => rest)
+          }));
+        } catch (e) {
+          console.warn('Failed to save state:', e);
+        }
+      }
+
+      function applyTemplate(key, notify = true) {
+        const tpl = TEMPLATES[key];
+        if (!tpl) return;
+        state.name = tpl.name;
+        state.size = tpl.size;
+        state.direction = tpl.direction;
+        state.selectedId = null;
+        state.items = tpl.items.map(it => ({ ...it, id: nextId() }));
+        saveState();
+        render();
+        if (notify) showToast(`Loaded "${tpl.name}"`);
+      }
+
+      // --- Collision & Slot Helpers ---
+      function getItemSpan(item) {
+        return { start: item.startU, end: item.startU + item.height - 1 };
+      }
+
+      function analyzeRack() {
+        const conflicts = new Set();
+        const outOfBounds = new Set();
+        const occupiedSlots = new Set();
+
+        for (let i = 0; i < state.items.length; i++) {
+          const a = state.items[i];
+          const spanA = getItemSpan(a);
+          if (spanA.start < 1 || spanA.end > state.size) {
+            outOfBounds.add(a.id);
+          } else {
+            for (let u = spanA.start; u <= spanA.end; u++) occupiedSlots.add(u);
+          }
+
+          for (let j = i + 1; j < state.items.length; j++) {
+            const b = state.items[j];
+            const spanB = getItemSpan(b);
+            if (spanA.start <= spanB.end && spanB.start <= spanA.end) {
+              conflicts.add(a.id);
+              conflicts.add(b.id);
+            }
+          }
+        }
+
+        return {
+          conflicts,
+          outOfBounds,
+          usedU: occupiedSlots.size,
+          totalWatts: state.items.reduce((s, it) => s + (Number(it.watts) || 0), 0)
+        };
+      }
+
+      function canPlace(startU, height, ignoreId = null) {
+        const endU = startU + height - 1;
+        if (startU < 1 || endU > state.size) return false;
+        for (const it of state.items) {
+          if (it.id === ignoreId) continue;
+          const span = getItemSpan(it);
+          if (startU <= span.end && span.start <= endU) return false;
+        }
+        return true;
+      }
+
+      function findFirstFreeU(height) {
+        for (let u = 1; u <= state.size - height + 1; u++) {
+          if (canPlace(u, height)) return u;
+        }
+        return null;
+      }
+
+      // Visual row index (0 = top visual row) <-> U number
+      function rowToU(rowIdx) {
+        return state.direction === 'bottom-up' ? state.size - rowIdx : rowIdx + 1;
+      }
+
+      function itemTopRow(item) {
+        const span = getItemSpan(item);
+        if (state.direction === 'bottom-up') {
+          return state.size - span.end;
+        }
+        return span.start - 1;
+      }
+
+      // --- Rendering ---
+      function render() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.getElementById('rack-name').value = state.name;
+        document.getElementById('rack-size').value = state.size;
+        document.getElementById('rack-direction').value = state.direction;
+        document.getElementById('rack-title-display').textContent = state.name;
+        document.getElementById('rack-top-u').textContent = `${state.size}U`;
+
+        const analysis = analyzeRack();
+        renderKpis(analysis);
+        renderRack(analysis);
+        renderInspector();
+        renderBom(analysis);
+      }
+
+      function renderKpis(analysis) {
+        const pct = ((analysis.usedU / state.size) * 100).toFixed(0);
+        const freeU = Math.max(0, state.size - analysis.usedU);
+        document.getElementById('kpi-capacity').textContent = `${analysis.usedU}U / ${state.size}U`;
+        document.getElementById('kpi-free-u').textContent = `${freeU}U free · ${pct}% used`;
+        document.getElementById('kpi-devices').textContent = state.items.length;
+        document.getElementById('kpi-watts').textContent = `${analysis.totalWatts} W`;
+        document.getElementById('kpi-amps').textContent = `${(analysis.totalWatts / 120).toFixed(1)} A @ 120V · ${(analysis.totalWatts / 240).toFixed(1)} A @ 240V`;
+
+        const errCount = analysis.conflicts.size + analysis.outOfBounds.size;
+        const stEl = document.getElementById('kpi-status');
+        const stSub = document.getElementById('kpi-status-detail');
+        if (errCount > 0) {
+          stEl.textContent = 'Conflict';
+          stEl.className = 'kpi-value status-err';
+          stSub.textContent = `${analysis.conflicts.size} overlapping, ${analysis.outOfBounds.size} out of bounds`;
+        } else {
+          stEl.textContent = 'Clean';
+          stEl.className = 'kpi-value status-ok';
+          stSub.textContent = 'No U collisions';
+        }
+      }
+
+      let dragItemId = null;
+
+      function renderRack(analysis) {
+        const railL = document.getElementById('rack-rail-left');
+        const railR = document.getElementById('rack-rail-right');
+        const slotsCol = document.getElementById('rack-slots-col');
+
+        railL.innerHTML = '';
+        railR.innerHTML = '';
+        slotsCol.innerHTML = '';
+
+        for (let r = 0; r < state.size; r++) {
+          const uNum = rowToU(r);
+
+          const rl = document.createElement('div');
+          rl.className = 'rail-u';
+          rl.textContent = `U${uNum}`;
+          railL.appendChild(rl);
+
+          const rr = document.createElement('div');
+          rr.className = 'rail-u';
+          rr.innerHTML = `<div class="rail-holes"><span class="rail-hole"></span><span class="rail-hole"></span><span class="rail-hole"></span></div>`;
+          railR.appendChild(rr);
+
+          const slot = document.createElement('div');
+          slot.className = 'u-slot';
+          slot.textContent = `U${uNum}`;
+          slot.dataset.u = uNum;
+
+          slot.addEventListener('dragover', (e) => {
+            if (dragItemId === null) return;
+            e.preventDefault();
+            const item = state.items.find(x => x.id === dragItemId);
+            if (!item) return;
+            const targetStart = state.direction === 'bottom-up'
+              ? uNum
+              : uNum;
+            const ok = canPlace(targetStart, item.height, item.id);
+            clearDropHighlights();
+            for (let k = 0; k < item.height; k++) {
+              const targetSlot = slotsCol.querySelector(`.u-slot[data-u="${targetStart + k}"]`);
+              if (targetSlot) targetSlot.classList.add(ok ? 'drop-valid' : 'drop-invalid');
+            }
+          });
+
+          slot.addEventListener('dragleave', () => {
+            // cleared on next dragover or dragend
+          });
+
+          slot.addEventListener('drop', (e) => {
+            e.preventDefault();
+            clearDropHighlights();
+            if (dragItemId === null) return;
+            const item = state.items.find(x => x.id === dragItemId);
+            if (!item) return;
+            const newStart = Math.max(1, Math.min(state.size - item.height + 1, uNum));
+            item.startU = newStart;
+            state.selectedId = item.id;
+            dragItemId = null;
+            saveState();
+            render();
+          });
+
+          slotsCol.appendChild(slot);
+        }
+
+        // Render device overlays
+        for (const item of state.items) {
+          const cat = CATEGORIES[item.category] || CATEGORIES.Server;
+          const topRow = itemTopRow(item);
+          const isConflict = analysis.conflicts.has(item.id) || analysis.outOfBounds.has(item.id);
+          const isSelected = state.selectedId === item.id;
+
+          const el = document.createElement('div');
+          el.className = `device-block${isSelected ? ' selected' : ''}${isConflict ? ' conflict' : ''}`;
+          el.draggable = true;
+          el.style.top = `${topRow * U_PX + 2}px`;
+          el.style.height = `${item.height * U_PX - 4}px`;
+          el.style.background = cat.bg;
+          el.style.borderLeft = `4px solid ${cat.color}`;
+
+          const span = getItemSpan(item);
+          const spanLabel = item.height === 1 ? `U${span.start}` : `U${span.start}–U${span.end}`;
+          const portsHtml = cat.ports > 0
+            ? `<div class="device-ports">${'<span class="port-dot"></span>'.repeat(Math.min(cat.ports, 10))}</div>`
+            : '';
+
+          el.innerHTML = `
+            <div class="device-left">
+              <div class="device-leds">
+                <span class="led"></span>
+                ${item.height > 1 ? '<span class="led blue"></span>' : ''}
+              </div>
+              <div style="min-width:0;">
+                <div class="device-title">${escapeHtml(item.name)}</div>
+                ${item.height >= 2 && item.notes ? `<div style="font-size:0.7rem;color:rgba(241,245,249,0.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.notes)}</div>` : ''}
+              </div>
+            </div>
+            ${portsHtml}
+            <div class="device-meta">
+              <span>${spanLabel} · ${item.height}U</span>
+              ${item.watts > 0 ? `<span>${item.watts}W</span>` : ''}
+            </div>
+          `;
+
+          el.addEventListener('click', () => {
+            state.selectedId = item.id;
+            render();
+          });
+
+          el.addEventListener('dragstart', (e) => {
+            dragItemId = item.id;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(item.id));
+          });
+
+          el.addEventListener('dragend', () => {
+            dragItemId = null;
+            clearDropHighlights();
+          });
+
+          slotsCol.appendChild(el);
+        }
+      }
+
+      function clearDropHighlights() {
+        document.querySelectorAll('.u-slot.drop-valid, .u-slot.drop-invalid').forEach(el => {
+          el.classList.remove('drop-valid', 'drop-invalid');
+        });
+      }
+
+      function renderInspector() {
+        const item = state.items.find(x => x.id === state.selectedId);
+        const emptyEl = document.getElementById('inspector-empty');
+        const formEl = document.getElementById('inspector-form');
+        const delBtn = document.getElementById('btn-delete-selected');
+        const heading = document.getElementById('inspector-heading');
+
+        if (!item) {
+          emptyEl.style.display = 'block';
+          formEl.style.display = 'none';
+          delBtn.style.display = 'none';
+          heading.textContent = 'Device Inspector';
+          return;
+        }
+
+        emptyEl.style.display = 'none';
+        formEl.style.display = 'grid';
+        delBtn.style.display = 'inline-flex';
+        heading.textContent = `Editing: ${item.name}`;
+
+        document.getElementById('ed-name').value = item.name;
+        document.getElementById('ed-category').value = item.category;
+        document.getElementById('ed-start').value = item.startU;
+        document.getElementById('ed-height').value = item.height;
+        document.getElementById('ed-watts').value = item.watts;
+        document.getElementById('ed-notes').value = item.notes;
+      }
+
+      function renderBom(analysis) {
+        const tbody = document.getElementById('bom-tbody');
+        tbody.innerHTML = '';
+
+        const sorted = [...state.items].sort((a, b) => b.startU - a.startU);
+        if (sorted.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">Rack is empty. Click any preset above or <strong>+ Custom Device</strong> to add hardware.</td></tr>`;
+          return;
+        }
+
+        for (const it of sorted) {
+          const span = getItemSpan(it);
+          const spanLabel = it.height === 1 ? `U${span.start}` : `U${span.start}–U${span.end}`;
+          const cat = CATEGORIES[it.category] || CATEGORIES.Server;
+          const hasErr = analysis.conflicts.has(it.id) || analysis.outOfBounds.has(it.id);
+
+          const tr = document.createElement('tr');
+          if (state.selectedId === it.id) tr.classList.add('row-selected');
+          if (hasErr) tr.classList.add('row-error');
+
+          tr.innerHTML = `
+            <td class="mono-cell">${spanLabel}</td>
+            <td class="mono-cell">${it.height}U</td>
+            <td><strong>${escapeHtml(it.name)}</strong></td>
+            <td><span class="cat-dot" style="background:${cat.color}"></span>${escapeHtml(it.category)}</td>
+            <td class="mono-cell">${it.watts} W</td>
+            <td>${escapeHtml(it.notes)}</td>
+            <td class="col-actions" style="text-align:right;">
+              <button type="button" class="btn btn-sm btn-danger" data-del="${it.id}">✕</button>
+            </td>
+          `;
+
+          tr.addEventListener('click', (e) => {
+            if (e.target.dataset.del) return;
+            state.selectedId = it.id;
+            render();
+          });
+
+          tr.querySelector('[data-del]').addEventListener('click', () => {
+            state.items = state.items.filter(x => x.id !== it.id);
+            if (state.selectedId === it.id) state.selectedId = null;
+            saveState();
+            render();
+          });
+
+          tbody.appendChild(tr);
+        }
+      }
+
+      // --- Palette & Exports ---
+      function initPalette() {
+        const grid = document.getElementById('palette-grid');
+        for (const p of PALETTE) {
+          const cat = CATEGORIES[p.category];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'palette-btn';
+          btn.style.borderLeft = `3px solid ${cat.color}`;
+          btn.innerHTML = `
+            <span class="palette-name">+ ${escapeHtml(p.name)}</span>
+            <span class="palette-sub">${p.height}U · ${p.watts}W · ${escapeHtml(p.category)}</span>
+          `;
+          btn.addEventListener('click', () => {
+            const freeU = findFirstFreeU(p.height);
+            if (freeU === null) {
+              showToast(`No free ${p.height}U contiguous slot available!`);
+              return;
+            }
+            const created = {
+              id: nextId(),
+              name: p.name,
+              category: p.category,
+              startU: freeU,
+              height: p.height,
+              watts: p.watts,
+              notes: p.notes
+            };
+            state.items.push(created);
+            state.selectedId = created.id;
+            saveState();
+            render();
+            showToast(`Added ${p.name} at U${freeU}`);
+          });
+          grid.appendChild(btn);
+        }
+
+        const catSel = document.getElementById('ed-category');
+        Object.keys(CATEGORIES).forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          catSel.appendChild(opt);
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function csvEscape(s) {
+        const str = String(s ?? '');
+        return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // --- Event Wiring ---
+      document.getElementById('rack-name').addEventListener('change', (e) => {
+        state.name = e.target.value.trim() || 'My Rack';
+        saveState();
+        render();
+      });
+
+      document.getElementById('rack-size').addEventListener('change', (e) => {
+        state.size = Math.max(4, Math.min(48, Number(e.target.value) || 18));
+        saveState();
+        render();
+      });
+
+      document.querySelectorAll('.pill-btn[data-size]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.size = Number(btn.dataset.size);
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('rack-direction').addEventListener('change', (e) => {
+        state.direction = e.target.value;
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-apply-template').addEventListener('click', () => {
+        const key = document.getElementById('template-select').value;
+        if (key) applyTemplate(key, true);
+      });
+
+      document.getElementById('btn-add-custom').addEventListener('click', () => {
+        const freeU = findFirstFreeU(1) || 1;
+        const created = {
+          id: nextId(),
+          name: 'Custom Device',
+          category: 'Server',
+          startU: freeU,
+          height: 1,
+          watts: 50,
+          notes: ''
+        };
+        state.items.push(created);
+        state.selectedId = created.id;
+        saveState();
+        render();
+      });
+
+      ['ed-name', 'ed-category', 'ed-start', 'ed-height', 'ed-watts', 'ed-notes'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          const item = state.items.find(x => x.id === state.selectedId);
+          if (!item) return;
+          item.name = document.getElementById('ed-name').value.trim() || 'Device';
+          item.category = document.getElementById('ed-category').value;
+          item.startU = Math.max(1, Number(document.getElementById('ed-start').value) || 1);
+          item.height = Math.max(1, Math.min(24, Number(document.getElementById('ed-height').value) || 1));
+          item.watts = Math.max(0, Number(document.getElementById('ed-watts').value) || 0);
+          item.notes = document.getElementById('ed-notes').value;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('btn-delete-selected').addEventListener('click', () => {
+        if (state.selectedId === null) return;
+        state.items = state.items.filter(x => x.id !== state.selectedId);
+        state.selectedId = null;
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-clear-rack').addEventListener('click', () => {
+        state.items = [];
+        state.selectedId = null;
+        saveState();
+        render();
+        showToast('Cleared rack');
+      });
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const rows = ['Start_U,End_U,Size_U,Device,Category,Watts,Notes'];
+        [...state.items].sort((a, b) => b.startU - a.startU).forEach(it => {
+          const span = getItemSpan(it);
+          rows.push([span.start, span.end, it.height, it.name, it.category, it.watts, it.notes].map(csvEscape).join(','));
+        });
+        downloadFile('rack-plan.csv', rows.join('\n'), 'text/csv;charset=utf-8');
+        showToast('Exported rack-plan.csv');
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        downloadFile('rack-plan.json', JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          name: state.name,
+          size: state.size,
+          direction: state.direction,
+          items: state.items.map(({ id, ...rest }) => rest)
+        }, null, 2), 'application/json');
+        showToast('Exported rack-plan.json');
+      });
+
+      document.getElementById('btn-copy-md').addEventListener('click', () => {
+        const lines = [
+          `### ${state.name} (${state.size}U)`,
+          '',
+          '| U Span | Size | Device | Category | Power | Notes |',
+          '| :--- | ---: | :--- | :--- | ---: | :--- |'
+        ];
+        [...state.items].sort((a, b) => b.startU - a.startU).forEach(it => {
+          const span = getItemSpan(it);
+          const spanStr = it.height === 1 ? `U${span.start}` : `U${span.start}–U${span.end}`;
+          lines.push(`| ${spanStr} | ${it.height}U | ${it.name} | ${it.category} | ${it.watts}W | ${it.notes.replace(/\|/g, '\\|')} |`);
+        });
+        navigator.clipboard.writeText(lines.join('\n')).then(
+          () => showToast('Copied Markdown table'),
+          () => showToast('Clipboard permission denied')
+        );
+      });
+
+      document.getElementById('file-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data || !Array.isArray(data.items)) throw new Error('Invalid');
+            state.name = String(data.name || 'Imported Rack');
+            state.size = Math.max(4, Math.min(48, Number(data.size) || 18));
+            state.direction = data.direction === 'top-down' ? 'top-down' : 'bottom-up';
+            state.selectedId = null;
+            state.items = data.items.map(it => ({
+              id: nextId(),
+              name: String(it.name || 'Device'),
+              category: CATEGORIES[it.category] ? it.category : 'Server',
+              startU: Math.max(1, Number(it.startU) || 1),
+              height: Math.max(1, Number(it.height) || 1),
+              watts: Math.max(0, Number(it.watts) || 0),
+              notes: String(it.notes || '')
+            }));
+            saveState();
+            render();
+            showToast(`Imported ${state.items.length} devices`);
+          } catch {
+            showToast('Failed to import JSON');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      initPalette();
+      loadState();
+      render();
+    })();
+  </script>
+</body>
+</html>
