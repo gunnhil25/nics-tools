@@ -1,0 +1,3040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PC Builder — System Part Picker &amp; Compatibility Planner</title>
+  <style>
+    :root {
+      --bg-page: #0b0e14;
+      --bg-gradient: radial-gradient(circle at top, #171d2b 0%, #0b0e14 65%);
+      --bg-card: rgba(20, 25, 36, 0.92);
+      --bg-elevated: #182030;
+      --bg-input: #0f141e;
+      --bg-hover: rgba(56, 189, 248, 0.08);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --border-focus: #38bdf8;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius: 12px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-gradient: radial-gradient(circle at top, #ffffff 0%, #e2e8f0 100%);
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-elevated: #f8fafc;
+      --bg-input: #ffffff;
+      --bg-hover: rgba(2, 132, 199, 0.06);
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(15, 23, 42, 0.2);
+      --border-focus: #0284c7;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg-page);
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding: 16px 20px 44px;
+    }
+
+    .container {
+      max-width: 1580px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      font-weight: 800;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+    }
+
+    h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.015em; }
+    .subtitle { font-size: 0.84rem; color: var(--text-secondary); }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Cards & Buttons */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #06121e; border-color: transparent; }
+    .btn-primary:hover { background: var(--accent-hover); color: #06121e; border-color: transparent; }
+    .btn-danger { color: var(--danger); border-color: rgba(248, 113, 113, 0.3); }
+    .btn-danger:hover { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .btn-sm { padding: 4px 9px; font-size: 0.78rem; border-radius: 6px; }
+
+    /* Inputs */
+    input[type="text"],
+    input[type="number"],
+    input[type="url"],
+    select,
+    textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--border-focus);
+    }
+
+    /* Layout Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1060px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .build-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .build-item {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .build-item:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .build-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .build-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .build-item-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .build-item-price {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .build-item-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .template-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .template-btn {
+      width: 100%;
+      justify-content: space-between;
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 500;
+    }
+
+    .template-btn span:last-child {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    /* Main Content */
+    .main-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Build Header Bar */
+    .build-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .build-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .build-name-input {
+      font-size: 1.15rem !important;
+      font-weight: 700;
+      background: transparent !important;
+      border-color: transparent !important;
+      padding: 4px 8px !important;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .build-name-input:hover {
+      border-color: var(--border) !important;
+      background: var(--bg-input) !important;
+    }
+
+    .build-name-input:focus {
+      border-color: var(--border-focus) !important;
+      background: var(--bg-input) !important;
+    }
+
+    .save-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success);
+      white-space: nowrap;
+    }
+
+    .build-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* KPI Summary Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 1200px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 1.22rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    /* Compatibility Banner */
+    .compat-banner {
+      border-radius: 10px;
+      padding: 12px 15px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .compat-banner.ok {
+      background: var(--success-soft);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .compat-banner.warn {
+      background: var(--warn-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .compat-banner.error {
+      background: var(--danger-soft);
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+
+    .compat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .compat-banner.ok .compat-header { color: var(--success); }
+    .compat-banner.warn .compat-header { color: var(--warn); }
+    .compat-banner.error .compat-header { color: var(--danger); }
+
+    .compat-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      color: var(--text-primary);
+    }
+
+    .compat-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .compat-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .compat-tag.error { background: var(--danger); color: #fff; }
+    .compat-tag.warn { background: var(--warn); color: #111827; }
+    .compat-tag.info { background: var(--accent); color: #06121e; }
+
+    /* Parts Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    table.parts-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    table.parts-table th {
+      text-align: left;
+      padding: 10px 10px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.parts-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    table.parts-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.parts-table tbody tr:hover {
+      background: var(--bg-hover);
+    }
+
+    table.parts-table tbody tr.is-bought {
+      background: rgba(52, 211, 153, 0.05);
+    }
+
+    table.parts-table tbody tr.is-bought .part-title {
+      opacity: 0.75;
+    }
+
+    .col-component {
+      width: 140px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .col-component .cat-sub {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .bought-check {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+
+    .part-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .part-title a {
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .part-title a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .spec-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-family: var(--mono);
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .badge-custom {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .badge-bought {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    .inline-price-input {
+      width: 84px;
+      text-align: right;
+      font-family: var(--mono);
+      font-weight: 600;
+      padding: 5px 6px !important;
+      font-size: 0.82rem !important;
+    }
+
+    .inline-ship-input {
+      width: 68px;
+      text-align: right;
+      font-family: var(--mono);
+      padding: 5px 6px !important;
+      font-size: 0.8rem !important;
+    }
+
+    .inline-qty-input {
+      width: 50px;
+      text-align: center;
+      font-family: var(--mono);
+      padding: 5px 4px !important;
+      font-size: 0.82rem !important;
+    }
+
+    .merchant-text {
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .watt-text {
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 4px;
+      justify-content: flex-end;
+      white-space: nowrap;
+    }
+
+    .table-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+    }
+
+    .totals-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 18px;
+    }
+
+    .total-mini {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .total-mini strong {
+      font-family: var(--mono);
+      color: var(--text-primary);
+    }
+
+    .total-display {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .total-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .total-amount {
+      font-size: 1.4rem;
+      font-weight: 800;
+      font-family: var(--mono);
+      color: var(--accent);
+    }
+
+    /* Breakdown Chart & Notes Row */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-layout {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .donut-wrap {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      flex-shrink: 0;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .donut-center-val {
+      font-family: var(--mono);
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .donut-center-lbl {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .chart-legend {
+      flex: 1;
+      min-width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .legend-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .legend-name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .legend-val {
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-bar {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .legend-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.74);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 980px;
+      max-height: 89vh;
+      background: var(--bg-page);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal.modal-wide {
+      max-width: 1180px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .modal-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .modal-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .modal-filters input[type="text"] {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .catalog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .catalog-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      transition: border-color 0.15s ease;
+    }
+
+    .catalog-item:hover {
+      border-color: var(--accent);
+    }
+
+    .catalog-item.incompatible {
+      opacity: 0.6;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .catalog-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .catalog-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .catalog-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .catalog-price {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    .catalog-merchant {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* Compare Table */
+    .compare-selectors {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    @media (max-width: 720px) {
+      .compare-selectors {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    table.compare-table th,
+    table.compare-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    table.compare-table th {
+      background: var(--bg-elevated);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    table.compare-table tr.diff-row {
+      background: var(--accent-soft);
+    }
+
+    .delta-pos { color: var(--danger); font-family: var(--mono); font-size: 0.76rem; }
+    .delta-neg { color: var(--success); font-family: var(--mono); font-size: 0.76rem; }
+    .delta-zero { color: var(--text-muted); font-family: var(--mono); font-size: 0.76rem; }
+
+    /* Custom Part Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 700px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.span-2 { grid-column: span 2; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    @media (max-width: 700px) {
+      .form-group.span-2 { grid-column: 1 / -1; }
+    }
+
+    .form-group label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-section-label {
+      grid-column: 1 / -1;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 2000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    /* Print Styles */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      header .header-actions, .sidebar, .build-actions, .row-actions, .table-footer button, .no-print { display: none !important; }
+      .workspace { grid-template-columns: 1fr !important; }
+      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; background: #fff !important; }
+      input { border: none !important; background: transparent !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">PC</div>
+        <div>
+          <h1>PC Builder</h1>
+          <div class="subtitle">System Part Picker, Compatibility Checker &amp; Build Manager</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <select id="currencySelect" title="Display currency" aria-label="Currency">
+          <option value="AUD">AUD ($)</option>
+          <option value="USD">USD ($)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="GBP">GBP (£)</option>
+        </select>
+        <button class="btn" id="compareBuildsBtn" title="Compare 2 or 3 saved builds side by side">Compare Builds</button>
+        <button class="btn" id="shareUrlBtn" title="Copy shareable link for this build">Share Link</button>
+        <button class="btn" id="copyMdBtn" title="Copy PCPartPicker-style Markdown table">Copy Markdown</button>
+        <button class="btn" id="exportCsvBtn">Export CSV</button>
+        <button class="btn" id="exportJsonBtn">Export JSON</button>
+        <button class="btn" id="importJsonBtn">Import JSON</button>
+        <input type="file" id="importFileInput" accept=".json" style="display:none">
+        <button class="btn" id="printBtn">Print</button>
+        <button class="btn" id="themeToggleBtn" title="Toggle light/dark theme">Light Mode</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="card">
+          <div class="sidebar-header">
+            <span class="section-title">Saved Builds</span>
+            <button class="btn btn-primary btn-sm" id="newBuildBtn">+ New Build</button>
+          </div>
+          <div class="build-list" id="buildList"></div>
+        </div>
+
+        <div class="card">
+          <div class="sidebar-header">
+            <span class="section-title">Starter Templates</span>
+          </div>
+          <div class="template-list" id="templateList"></div>
+        </div>
+      </aside>
+
+      <!-- Main Build Area -->
+      <main class="main-col">
+        <!-- Build Title & KPIs -->
+        <div class="card">
+          <div class="build-toolbar">
+            <div class="build-title-group">
+              <input type="text" id="buildNameInput" class="build-name-input" placeholder="Untitled PC Build" aria-label="Build Name">
+              <span class="save-pill" id="saveStatus">Saved</span>
+            </div>
+            <div class="build-actions">
+              <button class="btn btn-sm" id="duplicateBuildBtn">Duplicate</button>
+              <button class="btn btn-sm" id="clearPartsBtn">Clear Parts</button>
+              <button class="btn btn-sm btn-danger" id="deleteBuildBtn">Delete Build</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" style="margin-top: 14px;">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Cost</span>
+              <span class="kpi-value" id="kpiTotal">$0.00</span>
+              <div class="kpi-sub" id="kpiBudgetSub">No budget set</div>
+              <div class="progress-track" id="budgetTrack" style="display:none;">
+                <div class="progress-fill" id="budgetFill" style="width:0%;"></div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Remaining to Buy</span>
+              <span class="kpi-value" id="kpiRemaining">$0.00</span>
+              <div class="kpi-sub" id="kpiBoughtSub">0 of 0 items bought</div>
+              <div class="progress-track" id="boughtTrack" style="display:none;">
+                <div class="progress-fill" id="boughtFill" style="width:0%; background:var(--success);"></div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Est. Wattage</span>
+              <span class="kpi-value" id="kpiWattage">0 W</span>
+              <div class="kpi-sub" id="kpiPsuSub">No PSU selected</div>
+              <div class="progress-track" id="psuTrack" style="display:none;">
+                <div class="progress-fill" id="psuFill" style="width:0%;"></div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Core Parts</span>
+              <span class="kpi-value" id="kpiCoreParts">0 / 8</span>
+              <div class="kpi-sub" id="kpiTotalParts">0 items total</div>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Compatibility</span>
+              <span class="kpi-value" id="kpiCompat">OK</span>
+              <div class="kpi-sub" id="kpiCompatSub">0 issues detected</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compatibility Banner -->
+        <div class="compat-banner ok" id="compatBanner">
+          <div class="compat-header">
+            <span id="compatHeadline">Compatibility: No issues or incompatibilities found.</span>
+            <span id="compatWattSummary" style="font-family: var(--mono); font-size: 0.82rem;"></span>
+          </div>
+          <ul class="compat-list" id="compatList"></ul>
+        </div>
+
+        <!-- System Builder Parts Table -->
+        <div class="card" style="padding: 0; overflow: hidden;">
+          <div class="table-wrap" style="border: none; border-radius: 0;">
+            <table class="parts-table">
+              <thead>
+                <tr>
+                  <th style="width:42px; text-align:center;" title="Mark part as purchased / owned">Bought</th>
+                  <th>Component</th>
+                  <th>Selection</th>
+                  <th>Merchant</th>
+                  <th style="text-align:right;">Watts</th>
+                  <th style="text-align:center;">Qty</th>
+                  <th style="text-align:right;">Unit Price</th>
+                  <th style="text-align:right;">Shipping</th>
+                  <th style="text-align:right;" class="no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="partsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="addCustomAnyBtn">+ Add Custom Part / Accessory</button>
+              <button class="btn btn-sm" id="openLibraryBtn">My Saved Parts (<span id="libCountBtn">0</span>)</button>
+            </div>
+            <div class="totals-group">
+              <span class="total-mini">Bought: <strong id="footerBought">$0.00</strong></span>
+              <span class="total-mini">Shipping: <strong id="footerShipping">$0.00</strong></span>
+              <div class="total-display">
+                <span class="total-label">Total:</span>
+                <span class="total-amount" id="tableTotalAmount">$0.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cost Breakdown Chart + Notes & Budget -->
+        <div class="bottom-grid">
+          <div class="card">
+            <div class="sidebar-header" style="margin-bottom:0;">
+              <span class="section-title">Cost Breakdown</span>
+              <span style="font-size:0.75rem; color:var(--text-muted);" id="chartSubLabel">Share of total spend</span>
+            </div>
+            <div class="chart-layout" id="costBreakdownContainer"></div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+            <div>
+              <label class="field-label" for="buildBudgetInput">Target Budget (Optional)</label>
+              <input type="number" id="buildBudgetInput" min="0" step="50" style="width:100%;" placeholder="e.g. 2500">
+            </div>
+            <div style="flex:1; display:flex; flex-direction:column;">
+              <label class="field-label" for="buildNotesInput">Build Notes</label>
+              <textarea id="buildNotesInput" rows="4" style="width:100%; flex:1; resize:vertical;" placeholder="Purpose, overclocking notes, fan curves, cable colours, retailer deals..."></textarea>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Part Picker, My Library & Custom Part Modal -->
+  <div class="modal-backdrop" id="partModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Choose a Component</div>
+        <button class="btn btn-sm" id="closeModalBtn">Close</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" id="tabCatalogBtn">Part Catalog</button>
+        <button class="tab-btn" id="tabLibraryBtn">My Saved Parts (<span id="tabLibCount">0</span>)</button>
+        <button class="tab-btn" id="tabCustomBtn">Custom / Manual Part</button>
+      </div>
+
+      <!-- Catalog View -->
+      <div id="catalogPane" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+        <div class="modal-filters">
+          <input type="text" id="catalogSearchInput" placeholder="Search by brand, model, or spec...">
+          <select id="catalogSortSelect" aria-label="Sort parts">
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Name: A to Z</option>
+          </select>
+          <label class="checkbox-label">
+            <input type="checkbox" id="compatOnlyCheckbox" checked>
+            Compatible only
+          </label>
+        </div>
+        <div class="modal-body">
+          <div class="catalog-list" id="catalogList"></div>
+        </div>
+      </div>
+
+      <!-- My Saved Parts Library View -->
+      <div id="libraryPane" style="display:none; flex-direction:column; flex:1; min-height:0;">
+        <div class="modal-filters">
+          <input type="text" id="librarySearchInput" placeholder="Search your saved parts...">
+          <label class="checkbox-label">
+            <input type="checkbox" id="libraryCategoryOnlyCheckbox">
+            Current category only
+          </label>
+        </div>
+        <div class="modal-body">
+          <div class="catalog-list" id="libraryList"></div>
+        </div>
+      </div>
+
+      <!-- Custom Part View -->
+      <div id="customPane" class="modal-body" style="display:none;">
+        <form id="customPartForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="cpCategory">Category</label>
+              <select id="cpCategory" required></select>
+            </div>
+            <div class="form-group span-2">
+              <label for="cpName">Part Name *</label>
+              <input type="text" id="cpName" required placeholder="e.g. AMD Ryzen 7 9800X3D 4.7 GHz 8-Core">
+            </div>
+            <div class="form-group">
+              <label for="cpPrice">Unit Price *</label>
+              <input type="number" id="cpPrice" min="0" step="0.01" required placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label for="cpShipping">Shipping Cost</label>
+              <input type="number" id="cpShipping" min="0" step="0.01" value="0">
+            </div>
+            <div class="form-group">
+              <label for="cpWatts">Estimated Wattage (W)</label>
+              <input type="number" id="cpWatts" min="0" step="1" value="0">
+            </div>
+            <div class="form-group">
+              <label for="cpMerchant">Merchant / Store</label>
+              <input type="text" id="cpMerchant" placeholder="e.g. Scorptec, Umart" value="Custom">
+            </div>
+            <div class="form-group span-2">
+              <label for="cpUrl">Product URL (Optional)</label>
+              <input type="url" id="cpUrl" placeholder="https://www.scorptec.com.au/...">
+            </div>
+
+            <div class="form-section-label">Compatibility Attributes (Optional)</div>
+
+            <div class="form-group">
+              <label for="cpSocket">Socket (CPU / Mobo / Cooler)</label>
+              <input type="text" id="cpSocket" placeholder="e.g. AM5, AM4, LGA1700">
+            </div>
+            <div class="form-group">
+              <label for="cpMemoryType">Memory Type (Mobo / RAM)</label>
+              <select id="cpMemoryType">
+                <option value="">— Not applicable —</option>
+                <option value="DDR5">DDR5</option>
+                <option value="DDR4">DDR4</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cpFormFactor">Form Factor (Mobo / Case)</label>
+              <select id="cpFormFactor">
+                <option value="">— Not applicable —</option>
+                <option value="ATX">ATX</option>
+                <option value="Micro-ATX">Micro-ATX</option>
+                <option value="Mini-ITX">Mini-ITX</option>
+                <option value="E-ATX">E-ATX</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cpPsuGpu">PSU (W) / GPU Length / Case Max GPU (mm)</label>
+              <input type="number" id="cpPsuGpu" min="0" step="1" placeholder="e.g. 850 or 320">
+            </div>
+            <div class="form-group">
+              <label for="cpCoolerDim">Cooler Height / Case Max Cooler (mm)</label>
+              <input type="number" id="cpCoolerDim" min="0" step="1" placeholder="e.g. 155 or 170">
+            </div>
+            <div class="form-group">
+              <label for="cpRadiator">AIO / Case Max Radiator (mm)</label>
+              <select id="cpRadiator">
+                <option value="">— None / Air —</option>
+                <option value="120">120mm</option>
+                <option value="240">240mm</option>
+                <option value="280">280mm</option>
+                <option value="360">360mm</option>
+                <option value="420">420mm</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cpDimmSticks">Mobo DIMM Slots / RAM Stick Count</label>
+              <input type="number" id="cpDimmSticks" min="0" step="1" placeholder="e.g. 4 (mobo) or 2 (kit)">
+            </div>
+            <div class="form-group">
+              <label for="cpM2Slots">Mobo M.2 Slots</label>
+              <input type="number" id="cpM2Slots" min="0" step="1" placeholder="e.g. 3">
+            </div>
+            <div class="form-group">
+              <label for="cpStorageIf">Storage Interface / Mobo SATA Ports</label>
+              <input type="text" id="cpStorageIf" placeholder="M.2 or SATA (or # of SATA ports)">
+            </div>
+            <div class="form-group full">
+              <label for="cpSpecs">Key Specs Summary (comma-separated badges)</label>
+              <input type="text" id="cpSpecs" placeholder="e.g. 8-Core, 5.2 GHz Boost, 96MB L3 Cache">
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+            <label class="checkbox-label">
+              <input type="checkbox" id="cpSaveToLibrary" checked>
+              Save to "My Saved Parts" library for future builds
+            </label>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn" id="cancelCustomBtn">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="saveCustomBtn">Add Part to Build</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Build Comparison Modal -->
+  <div class="modal-backdrop" id="compareModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div class="modal-title" id="compareModalTitle">Side-by-Side Build Comparison</div>
+        <button class="btn btn-sm" id="closeCompareBtn">Close</button>
+      </div>
+      <div class="compare-selectors">
+        <div>
+          <label class="field-label" for="compareSelect0">Build 1 (Baseline)</label>
+          <select id="compareSelect0" style="width:100%;"></select>
+        </div>
+        <div>
+          <label class="field-label" for="compareSelect1">Build 2</label>
+          <select id="compareSelect1" style="width:100%;"></select>
+        </div>
+        <div>
+          <label class="field-label" for="compareSelect2">Build 3 (Optional)</label>
+          <select id="compareSelect2" style="width:100%;"></select>
+        </div>
+      </div>
+      <div class="modal-body" style="padding:0;">
+        <div id="compareTableContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'nics_pc_builder_v1';
+      const THEME_KEY = 'nics_pc_builder_theme';
+
+      const CURRENCY_SYMBOLS = { AUD: '$', USD: '$', EUR: '€', GBP: '£' };
+
+      const CATEGORIES = [
+        { id: 'cpu', label: 'CPU', core: true, multi: false, hint: 'Processor', color: '#38bdf8' },
+        { id: 'cooler', label: 'CPU Cooler', core: true, multi: false, hint: 'Air or AIO', color: '#22d3ee' },
+        { id: 'motherboard', label: 'Motherboard', core: true, multi: false, hint: 'ATX / mATX / ITX', color: '#818cf8' },
+        { id: 'memory', label: 'Memory', core: true, multi: true, hint: 'DDR5 / DDR4', color: '#a78bfa' },
+        { id: 'storage', label: 'Storage', core: true, multi: true, hint: 'M.2 / SATA', color: '#f472b6' },
+        { id: 'gpu', label: 'Video Card', core: true, multi: true, hint: 'Graphics Card', color: '#34d399' },
+        { id: 'case', label: 'Case', core: true, multi: false, hint: 'Chassis', color: '#fbbf24' },
+        { id: 'psu', label: 'Power Supply', core: true, multi: false, hint: 'PSU', color: '#fb923c' },
+        { id: 'os', label: 'Operating System', core: false, multi: false, hint: 'OS', color: '#94a3b8' },
+        { id: 'monitor', label: 'Monitor', core: false, multi: true, hint: 'Display', color: '#2dd4bf' },
+        { id: 'accessory', label: 'Accessories & Fans', core: false, multi: true, hint: 'Fans / Custom', color: '#c084fc' }
+      ];
+
+      const FORM_FACTOR_RANK = { 'Mini-ITX': 1, 'Micro-ATX': 2, 'ATX': 3, 'E-ATX': 4 };
+
+      // Curated modern PC parts catalog with realistic Australian (AUD) pricing & expanded compatibility specs
+      const CATALOG = [
+        // CPUs
+        { id: 'cpu-7600', category: 'cpu', name: 'AMD Ryzen 5 7600 3.8 GHz 6-Core', price: 299, watts: 65, merchant: 'Umart', specs: ['AM5', '6C / 12T', '5.1 GHz Boost', '65W TDP'], socket: 'AM5' },
+        { id: 'cpu-7800x3d', category: 'cpu', name: 'AMD Ryzen 7 7800X3D 4.2 GHz 8-Core', price: 669, watts: 120, merchant: 'Scorptec', specs: ['AM5', '8C / 16T', '96MB 3D V-Cache', '120W TDP'], socket: 'AM5' },
+        { id: 'cpu-9700x', category: 'cpu', name: 'AMD Ryzen 7 9700X 3.8 GHz 8-Core', price: 529, watts: 65, merchant: 'PCCaseGear', specs: ['AM5', '8C / 16T', '5.5 GHz Boost', '65W TDP'], socket: 'AM5' },
+        { id: 'cpu-9800x3d', category: 'cpu', name: 'AMD Ryzen 7 9800X3D 4.7 GHz 8-Core', price: 829, watts: 120, merchant: 'Scorptec', specs: ['AM5', '8C / 16T', '5.2 GHz Boost', '3D V-Cache'], socket: 'AM5' },
+        { id: 'cpu-9950x', category: 'cpu', name: 'AMD Ryzen 9 9950X 4.3 GHz 16-Core', price: 999, watts: 170, merchant: 'Mwave', specs: ['AM5', '16C / 32T', '5.7 GHz Boost', '170W TDP'], socket: 'AM5' },
+        { id: 'cpu-5600', category: 'cpu', name: 'AMD Ryzen 5 5600 3.5 GHz 6-Core', price: 169, watts: 65, merchant: 'Centre Com', specs: ['AM4', '6C / 12T', '4.4 GHz Boost', '65W TDP'], socket: 'AM4' },
+        { id: 'cpu-14600k', category: 'cpu', name: 'Intel Core i5-14600K 3.5 GHz 14-Core', price: 399, watts: 125, merchant: 'Umart', specs: ['LGA1700', '14C (6P+8E)', '5.3 GHz Boost'], socket: 'LGA1700' },
+        { id: 'cpu-265k', category: 'cpu', name: 'Intel Core Ultra 7 265K 3.9 GHz 20-Core', price: 619, watts: 125, merchant: 'Scorptec', specs: ['LGA1851', '20C (8P+12E)', '5.5 GHz Boost'], socket: 'LGA1851' },
+
+        // CPU Coolers
+        { id: 'cool-pa120', category: 'cooler', name: 'Thermalright Peerless Assassin 120 SE', price: 59, watts: 5, merchant: 'Amazon AU', specs: ['Dual-Tower Air', '155mm Height', 'AM4/AM5/LGA1700/1851'], sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'], coolerHeight: 155, radiatorSize: 0 },
+        { id: 'cool-ps120', category: 'cooler', name: 'Thermalright Phantom Spirit 120 EVO', price: 79, watts: 6, merchant: 'Amazon AU', specs: ['Dual-Tower Air', '157mm Height', '7 Heatpipes'], sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'], coolerHeight: 157, radiatorSize: 0 },
+        { id: 'cool-nhd15', category: 'cooler', name: 'Noctua NH-D15 chromax.black', price: 189, watts: 5, merchant: 'PCCaseGear', specs: ['Dual-Tower Air', '165mm Height', 'Whisper Quiet'], sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'], coolerHeight: 165, radiatorSize: 0 },
+        { id: 'cool-lf3-240', category: 'cooler', name: 'ARCTIC Liquid Freezer III 240 A-RGB', price: 139, watts: 12, merchant: 'Scorptec', specs: ['240mm AIO', 'VRM Fan', 'AM5/AM4/LGA1700/1851'], sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'], coolerHeight: 0, radiatorSize: 240 },
+        { id: 'cool-lf3-360', category: 'cooler', name: 'ARCTIC Liquid Freezer III 360 A-RGB', price: 169, watts: 15, merchant: 'Scorptec', specs: ['360mm AIO', 'VRM Fan', 'AM5/AM4/LGA1700/1851'], sockets: ['AM4', 'AM5', 'LGA1700', 'LGA1851'], coolerHeight: 0, radiatorSize: 360 },
+        { id: 'cool-ak400', category: 'cooler', name: 'DeepCool AK400 Digital Air Cooler', price: 65, watts: 4, merchant: 'Centre Com', specs: ['Single-Tower Air', '156mm Height', 'Temp Display'], sockets: ['AM4', 'AM5', 'LGA1700'], coolerHeight: 156, radiatorSize: 0 },
+
+        // Motherboards
+        { id: 'mobo-b650-tomahawk', category: 'motherboard', name: 'MSI MAG B650 TOMAHAWK WIFI', price: 299, watts: 40, merchant: 'Scorptec', specs: ['AM5', 'ATX', 'DDR5', '4 DIMM', '3x M.2', '6x SATA'], socket: 'AM5', memoryType: 'DDR5', formFactor: 'ATX', dimmSlots: 4, m2Slots: 3, sataPorts: 6 },
+        { id: 'mobo-b650m-pro', category: 'motherboard', name: 'ASRock B650M Pro RS WiFi', price: 229, watts: 35, merchant: 'Umart', specs: ['AM5', 'Micro-ATX', 'DDR5', '4 DIMM', '3x M.2', '4x SATA'], socket: 'AM5', memoryType: 'DDR5', formFactor: 'Micro-ATX', dimmSlots: 4, m2Slots: 3, sataPorts: 4 },
+        { id: 'mobo-x870-aorus', category: 'motherboard', name: 'Gigabyte X870 AORUS ELITE WIFI7', price: 459, watts: 50, merchant: 'PCCaseGear', specs: ['AM5', 'ATX', 'DDR5', '4 DIMM', '4x M.2', '4x SATA'], socket: 'AM5', memoryType: 'DDR5', formFactor: 'ATX', dimmSlots: 4, m2Slots: 4, sataPorts: 4 },
+        { id: 'mobo-b650i-edge', category: 'motherboard', name: 'MSI MPG B650I EDGE WIFI', price: 349, watts: 35, merchant: 'Mwave', specs: ['AM5', 'Mini-ITX', 'DDR5', '2 DIMM', '2x M.2', '4x SATA'], socket: 'AM5', memoryType: 'DDR5', formFactor: 'Mini-ITX', dimmSlots: 2, m2Slots: 2, sataPorts: 4 },
+        { id: 'mobo-b550m-vc', category: 'motherboard', name: 'MSI PRO B550M-VC WIFI', price: 169, watts: 35, merchant: 'Centre Com', specs: ['AM4', 'Micro-ATX', 'DDR4', '4 DIMM', '2x M.2', '8x SATA'], socket: 'AM4', memoryType: 'DDR4', formFactor: 'Micro-ATX', dimmSlots: 4, m2Slots: 2, sataPorts: 8 },
+        { id: 'mobo-z790-gaming', category: 'motherboard', name: 'Gigabyte Z790 GAMING X AX', price: 329, watts: 45, merchant: 'Umart', specs: ['LGA1700', 'ATX', 'DDR5', '4 DIMM', '4x M.2', '6x SATA'], socket: 'LGA1700', memoryType: 'DDR5', formFactor: 'ATX', dimmSlots: 4, m2Slots: 4, sataPorts: 6 },
+        { id: 'mobo-z890-pro', category: 'motherboard', name: 'ASUS PRIME Z890-P WIFI', price: 399, watts: 50, merchant: 'Scorptec', specs: ['LGA1851', 'ATX', 'DDR5', '4 DIMM', '4x M.2', '4x SATA'], socket: 'LGA1851', memoryType: 'DDR5', formFactor: 'ATX', dimmSlots: 4, m2Slots: 4, sataPorts: 4 },
+
+        // Memory
+        { id: 'ram-32-6000', category: 'memory', name: 'G.Skill Flare X5 32GB (2x16GB) DDR5-6000 CL30', price: 179, watts: 10, merchant: 'Scorptec', specs: ['DDR5', '2x16GB', '6000 MT/s', 'CL30 EXPO'], memoryType: 'DDR5', sticks: 2 },
+        { id: 'ram-32-corsair', category: 'memory', name: 'Corsair Vengeance RGB 32GB (2x16GB) DDR5-6000 CL30', price: 199, watts: 12, merchant: 'PCCaseGear', specs: ['DDR5', '2x16GB', '6000 MT/s', 'RGB'], memoryType: 'DDR5', sticks: 2 },
+        { id: 'ram-64-6000', category: 'memory', name: 'G.Skill Trident Z5 Neo 64GB (2x32GB) DDR5-6000 CL30', price: 349, watts: 14, merchant: 'Mwave', specs: ['DDR5', '2x32GB', '6000 MT/s', 'CL30'], memoryType: 'DDR5', sticks: 2 },
+        { id: 'ram-16-ddr4', category: 'memory', name: 'Corsair Vengeance LPX 16GB (2x8GB) DDR4-3200 CL16', price: 65, watts: 8, merchant: 'Umart', specs: ['DDR4', '2x8GB', '3200 MT/s', 'CL16'], memoryType: 'DDR4', sticks: 2 },
+        { id: 'ram-32-ddr4', category: 'memory', name: 'G.Skill Ripjaws V 32GB (2x16GB) DDR4-3600 CL18', price: 109, watts: 10, merchant: 'Centre Com', specs: ['DDR4', '2x16GB', '3600 MT/s', 'CL18'], memoryType: 'DDR4', sticks: 2 },
+
+        // Storage
+        { id: 'ssd-sn850x-2tb', category: 'storage', name: 'WD Black SN850X 2TB M.2 PCIe 4.0 NVMe', price: 239, watts: 8, merchant: 'Scorptec', specs: ['2TB', 'M.2 NVMe', '7300 MB/s'], storageInterface: 'M.2' },
+        { id: 'ssd-990pro-2tb', category: 'storage', name: 'Samsung 990 PRO 2TB M.2 PCIe 4.0 NVMe', price: 269, watts: 8, merchant: 'PCCaseGear', specs: ['2TB', 'M.2 NVMe', '7450 MB/s'], storageInterface: 'M.2' },
+        { id: 'ssd-mp44l-1tb', category: 'storage', name: 'TeamGroup MP44L 1TB M.2 PCIe 4.0 NVMe', price: 95, watts: 5, merchant: 'Umart', specs: ['1TB', 'M.2 NVMe', '5000 MB/s'], storageInterface: 'M.2' },
+        { id: 'ssd-p3plus-4tb', category: 'storage', name: 'Crucial P3 Plus 4TB M.2 PCIe 4.0 NVMe', price: 389, watts: 8, merchant: 'Amazon AU', specs: ['4TB', 'M.2 NVMe', '4800 MB/s'], storageInterface: 'M.2' },
+        { id: 'hdd-barracuda-4tb', category: 'storage', name: 'Seagate BarraCuda 4TB 3.5" 5400RPM HDD', price: 145, watts: 10, merchant: 'Centre Com', specs: ['4TB', '3.5" SATA', 'Bulk Storage'], storageInterface: 'SATA' },
+
+        // Video Cards
+        { id: 'gpu-4060', category: 'gpu', name: 'Gigabyte GeForce RTX 4060 WINDFORCE OC 8GB', price: 469, watts: 115, merchant: 'Centre Com', specs: ['8GB GDDR6', '115W TGP', '192mm Length'], gpuLength: 192 },
+        { id: 'gpu-7700xt', category: 'gpu', name: 'Sapphire PULSE Radeon RX 7700 XT 12GB', price: 629, watts: 245, merchant: 'Scorptec', specs: ['12GB GDDR6', '245W TGP', '280mm Length'], gpuLength: 280 },
+        { id: 'gpu-7800xt', category: 'gpu', name: 'PowerColor Hellhound Radeon RX 7800 XT 16GB', price: 769, watts: 263, merchant: 'PCCaseGear', specs: ['16GB GDDR6', '263W TGP', '322mm Length'], gpuLength: 322 },
+        { id: 'gpu-9070xt', category: 'gpu', name: 'Sapphire PULSE Radeon RX 9070 XT 16GB', price: 1149, watts: 304, merchant: 'Scorptec', specs: ['16GB GDDR6', '304W TGP', '320mm Length'], gpuLength: 320 },
+        { id: 'gpu-5070', category: 'gpu', name: 'ASUS PRIME GeForce RTX 5070 12GB', price: 1099, watts: 250, merchant: 'Umart', specs: ['12GB GDDR7', '250W TGP', '304mm Length'], gpuLength: 304 },
+        { id: 'gpu-5070ti', category: 'gpu', name: 'MSI GeForce RTX 5070 Ti VENTUS 3X 16GB', price: 1499, watts: 300, merchant: 'Scorptec', specs: ['16GB GDDR7', '300W TGP', '303mm Length'], gpuLength: 303 },
+        { id: 'gpu-5080', category: 'gpu', name: 'Gigabyte GeForce RTX 5080 GAMING OC 16GB', price: 2049, watts: 360, merchant: 'PCCaseGear', specs: ['16GB GDDR7', '360W TGP', '340mm Length'], gpuLength: 340 },
+
+        // Cases
+        { id: 'case-4000d', category: 'case', name: 'Corsair 4000D Airflow ATX Mid Tower', price: 139, watts: 0, merchant: 'Scorptec', specs: ['ATX', 'GPU 360mm', 'Cooler 170mm', 'Rad 360mm'], formFactor: 'ATX', maxGpuLength: 360, maxCoolerHeight: 170, maxRadiatorSize: 360 },
+        { id: 'case-lancool216', category: 'case', name: 'Lian Li LANCOOL 216 RGB ATX Mid Tower', price: 169, watts: 5, merchant: 'PCCaseGear', specs: ['E-ATX', 'GPU 392mm', 'Cooler 180mm', 'Rad 360mm'], formFactor: 'E-ATX', maxGpuLength: 392, maxCoolerHeight: 180, maxRadiatorSize: 360 },
+        { id: 'case-north', category: 'case', name: 'Fractal Design North Charcoal Black Mesh', price: 229, watts: 0, merchant: 'Scorptec', specs: ['ATX', 'GPU 355mm', 'Cooler 170mm', 'Rad 360mm'], formFactor: 'ATX', maxGpuLength: 355, maxCoolerHeight: 170, maxRadiatorSize: 360 },
+        { id: 'case-a3', category: 'case', name: 'Lian Li A3-mATX Micro-ATX Compact Case', price: 119, watts: 0, merchant: 'Umart', specs: ['Micro-ATX', 'GPU 415mm', 'Cooler 165mm', 'Rad 360mm'], formFactor: 'Micro-ATX', maxGpuLength: 415, maxCoolerHeight: 165, maxRadiatorSize: 360 },
+        { id: 'case-nr200p', category: 'case', name: 'Cooler Master MasterBox NR200P Mini-ITX', price: 135, watts: 0, merchant: 'Centre Com', specs: ['Mini-ITX', 'GPU 330mm', 'Cooler 155mm', 'Rad 280mm'], formFactor: 'Mini-ITX', maxGpuLength: 330, maxCoolerHeight: 155, maxRadiatorSize: 280 },
+
+        // Power Supplies
+        { id: 'psu-650-msi', category: 'psu', name: 'MSI MAG A650BN 650W 80+ Bronze', price: 89, watts: 0, merchant: 'Centre Com', specs: ['650W', '80+ Bronze', 'Non-Modular'], psuWatts: 650 },
+        { id: 'psu-750-rm', category: 'psu', name: 'Corsair RM750e (2025) 750W 80+ Gold ATX 3.1', price: 159, watts: 0, merchant: 'Scorptec', specs: ['750W', '80+ Gold', 'Fully Modular', 'ATX 3.1'], psuWatts: 750 },
+        { id: 'psu-850-rmx', category: 'psu', name: 'Corsair RM850x 850W 80+ Gold ATX 3.1', price: 219, watts: 0, merchant: 'PCCaseGear', specs: ['850W', '80+ Gold', 'Fully Modular', '12V-2x6'], psuWatts: 850 },
+        { id: 'psu-1000-msi', category: 'psu', name: 'MSI MPG A1000G PCIE5 1000W 80+ Gold', price: 269, watts: 0, merchant: 'Umart', specs: ['1000W', '80+ Gold', 'Fully Modular', 'ATX 3.0'], psuWatts: 1000 },
+        { id: 'psu-sf850', category: 'psu', name: 'Corsair SF850 (2024) 850W 80+ Platinum SFX', price: 299, watts: 0, merchant: 'Scorptec', specs: ['850W', 'SFX', '80+ Platinum', 'Fully Modular'], psuWatts: 850 },
+
+        // OS
+        { id: 'os-win11h', category: 'os', name: 'Microsoft Windows 11 Home 64-bit Retail USB', price: 199, watts: 0, merchant: 'Scorptec', specs: ['Windows 11', 'Home', 'USB Retail'] },
+        { id: 'os-win11p', category: 'os', name: 'Microsoft Windows 11 Pro 64-bit OEM', price: 239, watts: 0, merchant: 'PCCaseGear', specs: ['Windows 11', 'Pro', 'OEM'] },
+        { id: 'os-linux', category: 'os', name: 'Linux (Bazzite / Fedora / Ubuntu)', price: 0, watts: 0, merchant: 'Open Source', specs: ['Free', '64-bit', 'Open Source'] },
+
+        // Monitors
+        { id: 'mon-27-1440', category: 'monitor', name: 'MSI G274QPF-QD 27" 1440p 170Hz IPS', price: 379, watts: 0, merchant: 'Scorptec', specs: ['27"', '2560x1440', '170Hz', 'Rapid IPS'] },
+        { id: 'mon-27-oled', category: 'monitor', name: 'MSI MPG 271QRX 27" 1440p 360Hz QD-OLED', price: 1199, watts: 0, merchant: 'PCCaseGear', specs: ['27"', '2560x1440', '360Hz', 'QD-OLED'] },
+        { id: 'mon-32-4k', category: 'monitor', name: 'Gigabyte M32U 31.5" 4K 144Hz IPS', price: 899, watts: 0, merchant: 'Umart', specs: ['31.5"', '3840x2160', '144Hz', 'KVM'] },
+
+        // Accessories
+        { id: 'acc-p12-5pack', category: 'accessory', name: 'ARCTIC P12 PWM PST 120mm Fans (5-Pack)', price: 55, watts: 10, merchant: 'Scorptec', specs: ['5x 120mm', 'PWM PST', 'Static Pressure'] },
+        { id: 'acc-paste', category: 'accessory', name: 'Noctua NT-H2 Thermal Paste (3.5g)', price: 19, watts: 0, merchant: 'PCCaseGear', specs: ['Thermal Compound', '3.5g'] }
+      ];
+
+      const TEMPLATES = [
+        {
+          name: '1440p Gaming Sweet Spot',
+          budget: 2600,
+          notes: 'Balanced AM5 1440p high-refresh gaming rig with easy upgrade path.',
+          partIds: ['cpu-7800x3d', 'cool-pa120', 'mobo-b650-tomahawk', 'ram-32-6000', 'ssd-sn850x-2tb', 'gpu-9070xt', 'case-4000d', 'psu-850-rmx']
+        },
+        {
+          name: 'Budget 1080p Starter',
+          budget: 1350,
+          notes: 'Great value 1080p gaming & daily driver build.',
+          partIds: ['cpu-5600', 'cool-ak400', 'mobo-b550m-vc', 'ram-16-ddr4', 'ssd-mp44l-1tb', 'gpu-4060', 'case-a3', 'psu-650-msi']
+        },
+        {
+          name: '4K Enthusiast / Creator',
+          budget: 4600,
+          notes: 'High-end 4K gaming and workstation build with 64GB DDR5 and 360mm AIO.',
+          partIds: ['cpu-9800x3d', 'cool-lf3-360', 'mobo-x870-aorus', 'ram-64-6000', 'ssd-990pro-2tb', 'gpu-5080', 'case-lancool216', 'psu-1000-msi']
+        },
+        {
+          name: 'Blank Build',
+          budget: null,
+          notes: '',
+          partIds: []
+        }
+      ];
+
+      // State
+      let state = {
+        currency: 'AUD',
+        activeBuildId: null,
+        builds: [],
+        customLibrary: []
+      };
+
+      let modalContext = {
+        category: 'cpu',
+        editingPartUid: null
+      };
+
+      // Helpers
+      const uid = () => 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      const $ = (sel) => document.querySelector(sel);
+
+      function formatMoney(amount) {
+        const sym = CURRENCY_SYMBOLS[state.currency] || '$';
+        const val = Number(amount) || 0;
+        return sym + val.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function showToast(msg) {
+        const el = $('#toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function clonePartObject(src, isCustom = false) {
+        return {
+          uid: uid(),
+          catalogId: src.catalogId || src.id || '',
+          category: src.category,
+          name: src.name,
+          price: Number(src.price) || 0,
+          shipping: Number(src.shipping) || 0,
+          qty: Math.max(1, Number(src.qty) || 1),
+          bought: Boolean(src.bought),
+          watts: Number(src.watts) || 0,
+          merchant: src.merchant || 'Custom',
+          url: src.url || '',
+          specs: [...(src.specs || [])],
+          socket: src.socket || '',
+          sockets: src.sockets ? [...src.sockets] : undefined,
+          memoryType: src.memoryType || '',
+          formFactor: src.formFactor || '',
+          gpuLength: Number(src.gpuLength) || 0,
+          maxGpuLength: Number(src.maxGpuLength) || 0,
+          coolerHeight: Number(src.coolerHeight) || 0,
+          maxCoolerHeight: Number(src.maxCoolerHeight) || 0,
+          radiatorSize: Number(src.radiatorSize) || 0,
+          maxRadiatorSize: Number(src.maxRadiatorSize) || 0,
+          dimmSlots: Number(src.dimmSlots) || 0,
+          sticks: Number(src.sticks) || 0,
+          m2Slots: Number(src.m2Slots) || 0,
+          sataPorts: Number(src.sataPorts) || 0,
+          storageInterface: src.storageInterface || '',
+          psuWatts: Number(src.psuWatts) || 0,
+          custom: Boolean(isCustom || src.custom)
+        };
+      }
+
+      function createBuildFromTemplate(template) {
+        const parts = template.partIds
+          .map(pid => CATALOG.find(c => c.id === pid))
+          .filter(Boolean)
+          .map(item => clonePartObject(item, false));
+        return {
+          id: uid(),
+          name: template.name,
+          budget: template.budget || '',
+          notes: template.notes || '',
+          updatedAt: Date.now(),
+          parts
+        };
+      }
+
+      function getActiveBuild() {
+        return state.builds.find(b => b.id === state.activeBuildId) || state.builds[0];
+      }
+
+      function saveState() {
+        const active = getActiveBuild();
+        if (active) active.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const pill = $('#saveStatus');
+        if (pill) pill.textContent = 'Saved';
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.builds) && parsed.builds.length > 0) {
+              state = {
+                currency: parsed.currency || 'AUD',
+                activeBuildId: parsed.activeBuildId,
+                builds: parsed.builds,
+                customLibrary: Array.isArray(parsed.customLibrary) ? parsed.customLibrary : []
+              };
+              if (!state.builds.some(b => b.id === state.activeBuildId)) {
+                state.activeBuildId = state.builds[0].id;
+              }
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('Failed to parse saved state:', e);
+        }
+        const starter = createBuildFromTemplate(TEMPLATES[0]);
+        state.builds = [starter];
+        state.activeBuildId = starter.id;
+        state.customLibrary = [];
+        saveState();
+      }
+
+      // Shareable URL Encoding / Decoding
+      function encodeBase64Url(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        for (const b of bytes) bin += String.fromCharCode(b);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeBase64Url(b64) {
+        const padded = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+        const bin = atob(padded);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+
+      function shareBuildUrl() {
+        const build = getActiveBuild();
+        const payload = {
+          c: state.currency,
+          b: {
+            name: build.name,
+            budget: build.budget,
+            notes: build.notes,
+            parts: build.parts.map(p => ({ ...p, uid: undefined }))
+          }
+        };
+        const encoded = encodeBase64Url(JSON.stringify(payload));
+        const url = `${window.location.origin}${window.location.pathname}#build=${encoded}`;
+
+        navigator.clipboard.writeText(url).then(() => {
+          showToast('Shareable build link copied to clipboard!');
+        }).catch(() => {
+          prompt('Copy your shareable build link:', url);
+        });
+      }
+
+      function checkSharedBuildInHash() {
+        const hash = window.location.hash || '';
+        if (!hash.startsWith('#build=')) return;
+        try {
+          const encoded = hash.slice('#build='.length);
+          const decoded = JSON.parse(decodeBase64Url(encoded));
+          if (decoded && decoded.b && Array.isArray(decoded.b.parts)) {
+            if (decoded.c && CURRENCY_SYMBOLS[decoded.c]) {
+              state.currency = decoded.c;
+            }
+            const importedBuild = {
+              id: uid(),
+              name: (decoded.b.name || 'Shared Build') + ' (Shared)',
+              budget: decoded.b.budget || '',
+              notes: decoded.b.notes || '',
+              updatedAt: Date.now(),
+              parts: decoded.b.parts.map(p => clonePartObject(p, p.custom))
+            };
+            state.builds.unshift(importedBuild);
+            state.activeBuildId = importedBuild.id;
+            saveState();
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            showToast(`Loaded shared build "${decoded.b.name || 'Shared Build'}"`);
+          }
+        } catch (err) {
+          console.warn('Failed to decode shared build link:', err);
+          showToast('Could not read shared build link');
+        }
+      }
+
+      // Build calculations
+      function calcBuildMetrics(build) {
+        let partsCost = 0;
+        let shippingCost = 0;
+        let boughtCost = 0;
+        let boughtItems = 0;
+        let totalWatts = 0;
+        let totalItems = 0;
+        const coreCategoriesPresent = new Set();
+        const costByCategory = {};
+
+        for (const p of build.parts) {
+          const qty = Math.max(1, Number(p.qty) || 1);
+          const ship = Math.max(0, Number(p.shipping) || 0);
+          const linePart = (Number(p.price) || 0) * qty;
+          const lineTotal = linePart + ship;
+
+          partsCost += linePart;
+          shippingCost += ship;
+          totalWatts += (Number(p.watts) || 0) * qty;
+          totalItems += qty;
+
+          if (p.bought) {
+            boughtCost += lineTotal;
+            boughtItems += qty;
+          }
+
+          costByCategory[p.category] = (costByCategory[p.category] || 0) + lineTotal;
+
+          const catDef = CATEGORIES.find(c => c.id === p.category);
+          if (catDef && catDef.core) coreCategoriesPresent.add(p.category);
+        }
+
+        const totalCost = partsCost + shippingCost;
+        const remainingCost = Math.max(0, totalCost - boughtCost);
+        const psu = build.parts.find(p => p.category === 'psu');
+        const psuWatts = psu ? (Number(psu.psuWatts) || 0) : 0;
+
+        return {
+          partsCost,
+          shippingCost,
+          totalCost,
+          boughtCost,
+          remainingCost,
+          boughtItems,
+          totalWatts,
+          totalItems,
+          coreCount: coreCategoriesPresent.size,
+          coreTotal: CATEGORIES.filter(c => c.core).length,
+          psuWatts,
+          costByCategory
+        };
+      }
+
+      // Expanded Compatibility Checker
+      function analyzeCompatibility(build) {
+        const issues = [];
+        const cpu = build.parts.find(p => p.category === 'cpu');
+        const cooler = build.parts.find(p => p.category === 'cooler');
+        const mobo = build.parts.find(p => p.category === 'motherboard');
+        const rams = build.parts.filter(p => p.category === 'memory');
+        const storages = build.parts.filter(p => p.category === 'storage');
+        const gpus = build.parts.filter(p => p.category === 'gpu');
+        const pcCase = build.parts.find(p => p.category === 'case');
+        const psu = build.parts.find(p => p.category === 'psu');
+        const metrics = calcBuildMetrics(build);
+
+        // 1. CPU <-> Motherboard socket
+        if (cpu && mobo && cpu.socket && mobo.socket && cpu.socket.toUpperCase() !== mobo.socket.toUpperCase()) {
+          issues.push({ level: 'error', text: `CPU socket (${cpu.socket}) is incompatible with Motherboard socket (${mobo.socket}).` });
+        }
+
+        // 2. Cooler <-> CPU socket
+        if (cpu && cooler && cpu.socket) {
+          const supported = cooler.sockets || (cooler.socket ? cooler.socket.split(/[,\s/]+/).filter(Boolean) : []);
+          if (supported.length > 0 && !supported.some(s => s.toUpperCase() === cpu.socket.toUpperCase())) {
+            issues.push({ level: 'error', text: `CPU Cooler does not list support for ${cpu.socket} (supports: ${supported.join(', ')}).` });
+          }
+        }
+
+        // 3. Motherboard <-> RAM DDR generation & DIMM slot count
+        if (mobo && rams.length > 0) {
+          if (mobo.memoryType) {
+            for (const ram of rams) {
+              if (ram.memoryType && ram.memoryType.toUpperCase() !== mobo.memoryType.toUpperCase()) {
+                issues.push({ level: 'error', text: `Memory "${ram.name}" (${ram.memoryType}) is incompatible with Motherboard (${mobo.memoryType}).` });
+              }
+            }
+          }
+          if (mobo.dimmSlots > 0) {
+            const totalSticks = rams.reduce((sum, r) => sum + ((Number(r.sticks) || 0) * Math.max(1, Number(r.qty) || 1)), 0);
+            if (totalSticks > mobo.dimmSlots) {
+              issues.push({ level: 'error', text: `Total RAM sticks (${totalSticks}) exceed Motherboard DIMM slots (${mobo.dimmSlots}).` });
+            }
+          }
+        }
+
+        // 4. Storage M.2 & SATA slot counts vs Motherboard
+        if (mobo && storages.length > 0) {
+          const totalM2 = storages
+            .filter(s => (s.storageInterface || '').toUpperCase().includes('M.2'))
+            .reduce((sum, s) => sum + Math.max(1, Number(s.qty) || 1), 0);
+          const totalSata = storages
+            .filter(s => (s.storageInterface || '').toUpperCase().includes('SATA'))
+            .reduce((sum, s) => sum + Math.max(1, Number(s.qty) || 1), 0);
+
+          if (mobo.m2Slots > 0 && totalM2 > mobo.m2Slots) {
+            issues.push({ level: 'error', text: `Build uses ${totalM2} M.2 drives, but Motherboard only has ${mobo.m2Slots} M.2 slot(s).` });
+          }
+          if (mobo.sataPorts > 0 && totalSata > mobo.sataPorts) {
+            issues.push({ level: 'error', text: `Build uses ${totalSata} SATA drives, but Motherboard only has ${mobo.sataPorts} SATA port(s).` });
+          }
+        }
+
+        // 5. Case <-> Motherboard Form Factor
+        if (pcCase && mobo && pcCase.formFactor && mobo.formFactor) {
+          const caseRank = FORM_FACTOR_RANK[pcCase.formFactor] || 0;
+          const moboRank = FORM_FACTOR_RANK[mobo.formFactor] || 0;
+          if (caseRank > 0 && moboRank > caseRank) {
+            issues.push({ level: 'error', text: `Motherboard form factor (${mobo.formFactor}) is too large for Case (${pcCase.formFactor} max).` });
+          }
+        }
+
+        // 6. GPU length <-> Case clearance
+        if (pcCase && pcCase.maxGpuLength > 0 && gpus.length > 0) {
+          for (const gpu of gpus) {
+            if (gpu.gpuLength > 0 && gpu.gpuLength > pcCase.maxGpuLength) {
+              issues.push({ level: 'error', text: `Video Card "${gpu.name}" (${gpu.gpuLength}mm) exceeds Case max GPU clearance (${pcCase.maxGpuLength}mm).` });
+            }
+          }
+        }
+
+        // 7. Cooler height & Radiator size <-> Case clearance
+        if (pcCase && cooler) {
+          if (cooler.coolerHeight > 0 && pcCase.maxCoolerHeight > 0 && cooler.coolerHeight > pcCase.maxCoolerHeight) {
+            issues.push({ level: 'error', text: `CPU Cooler height (${cooler.coolerHeight}mm) exceeds Case max cooler clearance (${pcCase.maxCoolerHeight}mm).` });
+          }
+          if (cooler.radiatorSize > 0 && pcCase.maxRadiatorSize > 0 && cooler.radiatorSize > pcCase.maxRadiatorSize) {
+            issues.push({ level: 'error', text: `AIO Cooler radiator (${cooler.radiatorSize}mm) exceeds Case max radiator support (${pcCase.maxRadiatorSize}mm).` });
+          }
+        }
+
+        // 8. PSU wattage headroom
+        if (psu && metrics.psuWatts > 0 && metrics.totalWatts > 0) {
+          const recommended = Math.ceil(metrics.totalWatts * 1.25);
+          if (metrics.psuWatts < metrics.totalWatts) {
+            issues.push({ level: 'error', text: `Power Supply (${metrics.psuWatts}W) is below estimated system draw (${metrics.totalWatts}W).` });
+          } else if (metrics.psuWatts < recommended) {
+            issues.push({ level: 'warn', text: `Power Supply (${metrics.psuWatts}W) has tight headroom for ${metrics.totalWatts}W estimated draw (recommended ${recommended}W+).` });
+          }
+        }
+
+        // 9. Missing core parts note
+        const missingCore = CATEGORIES
+          .filter(c => c.core && !build.parts.some(p => p.category === c.id))
+          .map(c => c.label);
+        if (missingCore.length > 0 && build.parts.length > 0) {
+          issues.push({ level: 'info', text: `Missing core components: ${missingCore.join(', ')}.` });
+        }
+
+        return issues;
+      }
+
+      // Single-candidate compatibility check for modal filter
+      function isCatalogPartCompatible(build, candidate) {
+        const cpu = build.parts.find(p => p.category === 'cpu');
+        const cooler = build.parts.find(p => p.category === 'cooler');
+        const mobo = build.parts.find(p => p.category === 'motherboard');
+        const rams = build.parts.filter(p => p.category === 'memory');
+        const storages = build.parts.filter(p => p.category === 'storage');
+        const gpus = build.parts.filter(p => p.category === 'gpu');
+        const pcCase = build.parts.find(p => p.category === 'case');
+        const metrics = calcBuildMetrics(build);
+
+        if (candidate.category === 'cpu' && mobo && mobo.socket && candidate.socket && candidate.socket !== mobo.socket) {
+          return `Requires ${mobo.socket} socket`;
+        }
+        if (candidate.category === 'motherboard') {
+          if (cpu && cpu.socket && candidate.socket && candidate.socket !== cpu.socket) return `Requires ${cpu.socket} socket`;
+          if (rams.length && candidate.memoryType && rams.some(r => r.memoryType && r.memoryType !== candidate.memoryType)) return `RAM type mismatch`;
+          if (candidate.dimmSlots > 0) {
+            const totalSticks = rams.reduce((s, r) => s + ((Number(r.sticks) || 0) * Math.max(1, Number(r.qty) || 1)), 0);
+            if (totalSticks > candidate.dimmSlots) return `Only ${candidate.dimmSlots} DIMM slots`;
+          }
+          if (pcCase && pcCase.formFactor && candidate.formFactor) {
+            if ((FORM_FACTOR_RANK[candidate.formFactor] || 0) > (FORM_FACTOR_RANK[pcCase.formFactor] || 0)) return `Too large for ${pcCase.formFactor} case`;
+          }
+        }
+        if (candidate.category === 'cooler') {
+          if (cpu && cpu.socket && candidate.sockets && !candidate.sockets.includes(cpu.socket)) return `No ${cpu.socket} mount`;
+          if (pcCase && candidate.coolerHeight > 0 && pcCase.maxCoolerHeight > 0 && candidate.coolerHeight > pcCase.maxCoolerHeight) {
+            return `Too tall (${candidate.coolerHeight}mm > ${pcCase.maxCoolerHeight}mm)`;
+          }
+          if (pcCase && candidate.radiatorSize > 0 && pcCase.maxRadiatorSize > 0 && candidate.radiatorSize > pcCase.maxRadiatorSize) {
+            return `${candidate.radiatorSize}mm rad exceeds ${pcCase.maxRadiatorSize}mm max`;
+          }
+        }
+        if (candidate.category === 'memory' && mobo) {
+          if (mobo.memoryType && candidate.memoryType && candidate.memoryType !== mobo.memoryType) return `Requires ${mobo.memoryType}`;
+          if (mobo.dimmSlots > 0 && candidate.sticks > 0) {
+            const existingSticks = rams.reduce((s, r) => s + ((Number(r.sticks) || 0) * Math.max(1, Number(r.qty) || 1)), 0);
+            if (existingSticks + candidate.sticks > mobo.dimmSlots) return `Exceeds ${mobo.dimmSlots} DIMM slots`;
+          }
+        }
+        if (candidate.category === 'storage' && mobo && candidate.storageInterface) {
+          if (candidate.storageInterface === 'M.2' && mobo.m2Slots > 0) {
+            const used = storages.filter(s => s.storageInterface === 'M.2').reduce((a, b) => a + Math.max(1, Number(b.qty) || 1), 0);
+            if (used + 1 > mobo.m2Slots) return `All ${mobo.m2Slots} M.2 slots used`;
+          }
+          if (candidate.storageInterface === 'SATA' && mobo.sataPorts > 0) {
+            const used = storages.filter(s => s.storageInterface === 'SATA').reduce((a, b) => a + Math.max(1, Number(b.qty) || 1), 0);
+            if (used + 1 > mobo.sataPorts) return `All ${mobo.sataPorts} SATA ports used`;
+          }
+        }
+        if (candidate.category === 'case') {
+          if (mobo && mobo.formFactor && candidate.formFactor && (FORM_FACTOR_RANK[mobo.formFactor] || 0) > (FORM_FACTOR_RANK[candidate.formFactor] || 0)) {
+            return `Cannot fit ${mobo.formFactor} board`;
+          }
+          if (candidate.maxGpuLength && gpus.some(g => g.gpuLength && g.gpuLength > candidate.maxGpuLength)) {
+            return `Too short for selected GPU`;
+          }
+          if (cooler && cooler.coolerHeight > 0 && candidate.maxCoolerHeight > 0 && cooler.coolerHeight > candidate.maxCoolerHeight) {
+            return `Max cooler ${candidate.maxCoolerHeight}mm < ${cooler.coolerHeight}mm`;
+          }
+          if (cooler && cooler.radiatorSize > 0 && candidate.maxRadiatorSize > 0 && cooler.radiatorSize > candidate.maxRadiatorSize) {
+            return `Max rad ${candidate.maxRadiatorSize}mm < ${cooler.radiatorSize}mm`;
+          }
+        }
+        if (candidate.category === 'gpu' && pcCase && pcCase.maxGpuLength && candidate.gpuLength && candidate.gpuLength > pcCase.maxGpuLength) {
+          return `Exceeds ${pcCase.maxGpuLength}mm case clearance`;
+        }
+        if (candidate.category === 'psu' && candidate.psuWatts && metrics.totalWatts > 0 && candidate.psuWatts < metrics.totalWatts) {
+          return `Below ${metrics.totalWatts}W est. draw`;
+        }
+        return null;
+      }
+
+      // Cost Breakdown Donut Chart (Pure SVG)
+      function renderCostBreakdown(metrics) {
+        const container = $('#costBreakdownContainer');
+        const entries = CATEGORIES
+          .map(cat => ({ cat, amount: metrics.costByCategory[cat.id] || 0 }))
+          .filter(x => x.amount > 0)
+          .sort((a, b) => b.amount - a.amount);
+
+        if (entries.length === 0 || metrics.totalCost <= 0) {
+          container.innerHTML = `<div class="empty-state" style="width:100%; padding:20px;">Add priced parts to see your cost breakdown chart.</div>`;
+          return;
+        }
+
+        const r = 58;
+        const cx = 78;
+        const cy = 78;
+        const circ = 2 * Math.PI * r;
+        let offset = 0;
+
+        const circles = entries.map(({ cat, amount }) => {
+          const frac = amount / metrics.totalCost;
+          const dash = frac * circ;
+          const svgSeg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${cat.color}" stroke-width="20" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${cat.label}: ${formatMoney(amount)} (${Math.round(frac * 100)}%)</title></circle>`;
+          offset += dash;
+          return svgSeg;
+        }).join('');
+
+        const topEntries = entries.slice(0, 6);
+        if (entries.length > 6) {
+          const otherAmt = entries.slice(6).reduce((s, e) => s + e.amount, 0);
+          topEntries.push({ cat: { label: 'Other', color: '#64748b' }, amount: otherAmt });
+        }
+
+        const legendHtml = topEntries.map(({ cat, amount }) => {
+          const pct = Math.round((amount / metrics.totalCost) * 100);
+          return `
+            <div class="legend-row">
+              <div class="legend-top">
+                <span class="legend-name"><span class="legend-dot" style="background:${cat.color};"></span>${escapeHtml(cat.label)}</span>
+                <span class="legend-val">${formatMoney(amount)} (${pct}%)</span>
+              </div>
+              <div class="legend-bar">
+                <div class="legend-bar-fill" style="width:${pct}%; background:${cat.color};"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="donut-wrap">
+            <svg width="156" height="156" viewBox="0 0 156 156" aria-label="Cost breakdown donut chart">
+              <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="20"></circle>
+              ${circles}
+            </svg>
+            <div class="donut-center">
+              <span class="donut-center-val">${formatMoney(metrics.totalCost)}</span>
+              <span class="donut-center-lbl">Total</span>
+            </div>
+          </div>
+          <div class="chart-legend">${legendHtml}</div>
+        `;
+      }
+
+      // Rendering
+      function renderSidebar() {
+        const listEl = $('#buildList');
+        listEl.innerHTML = '';
+
+        for (const b of state.builds) {
+          const m = calcBuildMetrics(b);
+          const item = document.createElement('div');
+          item.className = 'build-item' + (b.id === state.activeBuildId ? ' active' : '');
+          item.innerHTML = `
+            <div class="build-item-top">
+              <span class="build-item-name"></span>
+              <span class="build-item-price">${formatMoney(m.totalCost)}</span>
+            </div>
+            <div class="build-item-meta">
+              <span>${m.totalItems} part${m.totalItems === 1 ? '' : 's'}${m.boughtItems > 0 ? ` · ${m.boughtItems} bought` : ''}</span>
+              <span>${m.totalWatts}W</span>
+            </div>
+          `;
+          item.querySelector('.build-item-name').textContent = b.name || 'Untitled Build';
+          item.addEventListener('click', () => {
+            state.activeBuildId = b.id;
+            saveState();
+            renderAll();
+          });
+          listEl.appendChild(item);
+        }
+
+        const tplEl = $('#templateList');
+        tplEl.innerHTML = '';
+        for (const tpl of TEMPLATES) {
+          const est = tpl.partIds.reduce((sum, id) => {
+            const c = CATALOG.find(x => x.id === id);
+            return sum + (c ? c.price : 0);
+          }, 0);
+          const btn = document.createElement('button');
+          btn.className = 'btn template-btn';
+          btn.innerHTML = `<span>${tpl.name}</span><span>${est > 0 ? '~' + formatMoney(est) : 'Empty'}</span>`;
+          btn.addEventListener('click', () => {
+            const newBuild = createBuildFromTemplate(tpl);
+            state.builds.unshift(newBuild);
+            state.activeBuildId = newBuild.id;
+            saveState();
+            renderAll();
+            showToast(`Created "${newBuild.name}"`);
+          });
+          tplEl.appendChild(btn);
+        }
+      }
+
+      function renderActiveBuild() {
+        const build = getActiveBuild();
+        if (!build) return;
+
+        $('#buildNameInput').value = build.name || '';
+        $('#buildNotesInput').value = build.notes || '';
+        $('#buildBudgetInput').value = build.budget !== '' && build.budget != null ? build.budget : '';
+        $('#currencySelect').value = state.currency;
+        $('#deleteBuildBtn').disabled = state.builds.length <= 1;
+        $('#libCountBtn').textContent = state.customLibrary.length;
+        $('#tabLibCount').textContent = state.customLibrary.length;
+
+        const m = calcBuildMetrics(build);
+        const issues = analyzeCompatibility(build);
+        const errorCount = issues.filter(i => i.level === 'error').length;
+        const warnCount = issues.filter(i => i.level === 'warn').length;
+
+        // KPIs
+        $('#kpiTotal').textContent = formatMoney(m.totalCost);
+        $('#tableTotalAmount').textContent = formatMoney(m.totalCost);
+        $('#footerBought').textContent = formatMoney(m.boughtCost);
+        $('#footerShipping').textContent = formatMoney(m.shippingCost);
+
+        const budgetVal = Number(build.budget) || 0;
+        if (budgetVal > 0) {
+          const pct = Math.min(100, Math.round((m.totalCost / budgetVal) * 100));
+          const diff = budgetVal - m.totalCost;
+          $('#budgetTrack').style.display = 'block';
+          $('#budgetFill').style.width = pct + '%';
+          $('#budgetFill').style.background = diff < 0 ? 'var(--danger)' : (pct > 90 ? 'var(--warn)' : 'var(--success)');
+          $('#kpiBudgetSub').textContent = diff >= 0
+            ? `${formatMoney(diff)} under ${formatMoney(budgetVal)}`
+            : `${formatMoney(Math.abs(diff))} over ${formatMoney(budgetVal)}`;
+        } else {
+          $('#budgetTrack').style.display = 'none';
+          $('#kpiBudgetSub').textContent = 'No budget target set';
+        }
+
+        // Purchase checklist KPI
+        $('#kpiRemaining').textContent = formatMoney(m.remainingCost);
+        $('#kpiBoughtSub').textContent = `${m.boughtItems} of ${m.totalItems} items bought`;
+        if (m.totalItems > 0) {
+          const boughtPct = Math.round((m.boughtItems / m.totalItems) * 100);
+          $('#boughtTrack').style.display = 'block';
+          $('#boughtFill').style.width = boughtPct + '%';
+        } else {
+          $('#boughtTrack').style.display = 'none';
+        }
+
+        // Wattage KPI
+        $('#kpiWattage').textContent = `${m.totalWatts} W`;
+        if (m.psuWatts > 0) {
+          const loadPct = Math.min(100, Math.round((m.totalWatts / m.psuWatts) * 100));
+          $('#psuTrack').style.display = 'block';
+          $('#psuFill').style.width = loadPct + '%';
+          $('#psuFill').style.background = m.totalWatts > m.psuWatts ? 'var(--danger)' : (loadPct > 80 ? 'var(--warn)' : 'var(--success)');
+          $('#kpiPsuSub').textContent = `${loadPct}% of ${m.psuWatts}W PSU`;
+        } else {
+          $('#psuTrack').style.display = 'none';
+          $('#kpiPsuSub').textContent = 'No PSU selected';
+        }
+
+        $('#kpiCoreParts').textContent = `${m.coreCount} / ${m.coreTotal}`;
+        $('#kpiTotalParts').textContent = `${m.totalItems} item${m.totalItems === 1 ? '' : 's'} total`;
+
+        if (errorCount > 0) {
+          $('#kpiCompat').textContent = 'Issues';
+          $('#kpiCompat').style.color = 'var(--danger)';
+          $('#kpiCompatSub').textContent = `${errorCount} error${errorCount > 1 ? 's' : ''}${warnCount ? `, ${warnCount} warn` : ''}`;
+        } else if (warnCount > 0) {
+          $('#kpiCompat').textContent = 'Warning';
+          $('#kpiCompat').style.color = 'var(--warn)';
+          $('#kpiCompatSub').textContent = `${warnCount} warning${warnCount > 1 ? 's' : ''}`;
+        } else {
+          $('#kpiCompat').textContent = 'OK';
+          $('#kpiCompat').style.color = 'var(--success)';
+          $('#kpiCompatSub').textContent = 'No incompatibilities';
+        }
+
+        // Compatibility Banner
+        const banner = $('#compatBanner');
+        banner.className = 'compat-banner ' + (errorCount > 0 ? 'error' : (warnCount > 0 ? 'warn' : 'ok'));
+        $('#compatHeadline').textContent = errorCount > 0
+          ? `Compatibility: ${errorCount} issue${errorCount > 1 ? 's' : ''} detected — review before buying.`
+          : warnCount > 0
+            ? `Compatibility: Passed with ${warnCount} warning${warnCount > 1 ? 's' : ''}.`
+            : 'Compatibility: No issues or incompatibilities found.';
+        $('#compatWattSummary').textContent = `Est. Wattage: ${m.totalWatts}W`;
+
+        const compatList = $('#compatList');
+        compatList.innerHTML = '';
+        for (const issue of issues) {
+          const li = document.createElement('li');
+          li.innerHTML = `<span class="compat-tag ${issue.level}">${issue.level}</span><span></span>`;
+          li.querySelector('span:last-child').textContent = issue.text;
+          compatList.appendChild(li);
+        }
+
+        // Parts Table
+        const tbody = $('#partsTableBody');
+        tbody.innerHTML = '';
+
+        for (const cat of CATEGORIES) {
+          const catParts = build.parts.filter(p => p.category === cat.id);
+
+          if (catParts.length === 0) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td></td>
+              <td class="col-component">${cat.label}<span class="cat-sub">${cat.hint}</span></td>
+              <td colspan="7">
+                <button class="btn btn-sm btn-primary choose-btn">+ Choose ${cat.label}</button>
+              </td>
+            `;
+            tr.querySelector('.choose-btn').addEventListener('click', () => openPartModal(cat.id, null));
+            tbody.appendChild(tr);
+          } else {
+            catParts.forEach((part, idx) => {
+              const tr = document.createElement('tr');
+              if (part.bought) tr.classList.add('is-bought');
+
+              const specsHtml = (part.specs || []).map(s => `<span class="badge">${escapeHtml(s)}</span>`).join('');
+              const customBadge = part.custom ? `<span class="badge badge-custom">Custom</span>` : '';
+              const boughtBadge = part.bought ? `<span class="badge badge-bought">Bought</span>` : '';
+              const titleHtml = part.url
+                ? `<a href="${escapeAttr(part.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(part.name)} ↗</a>`
+                : escapeHtml(part.name);
+
+              tr.innerHTML = `
+                <td style="text-align:center;">
+                  <input type="checkbox" class="bought-check" ${part.bought ? 'checked' : ''} aria-label="Mark as bought">
+                </td>
+                <td class="col-component">
+                  ${idx === 0 ? cat.label : ''}
+                  ${idx === 0 ? `<span class="cat-sub">${cat.hint}</span>` : ''}
+                </td>
+                <td>
+                  <div class="part-title">${titleHtml} ${customBadge} ${boughtBadge}</div>
+                  <div class="spec-badges">${specsHtml}</div>
+                </td>
+                <td class="merchant-text">${escapeHtml(part.merchant || '—')}</td>
+                <td class="watt-text" style="text-align:right;">${(Number(part.watts) || 0) * (Number(part.qty) || 1)} W</td>
+                <td style="text-align:center;">
+                  <input type="number" class="inline-qty-input" min="1" max="99" value="${part.qty || 1}" aria-label="Quantity">
+                </td>
+                <td style="text-align:right;">
+                  <input type="number" class="inline-price-input" min="0" step="0.01" value="${Number(part.price || 0).toFixed(2)}" aria-label="Unit Price">
+                </td>
+                <td style="text-align:right;">
+                  <input type="number" class="inline-ship-input" min="0" step="0.01" value="${Number(part.shipping || 0).toFixed(2)}" aria-label="Shipping">
+                </td>
+                <td class="no-print">
+                  <div class="row-actions">
+                    <button class="btn btn-sm save-lib-btn" title="Save part to My Saved Parts library">★</button>
+                    <button class="btn btn-sm swap-btn" title="Swap or edit part">Edit</button>
+                    <button class="btn btn-sm btn-danger remove-btn" title="Remove part">✕</button>
+                  </div>
+                </td>
+              `;
+
+              tr.querySelector('.bought-check').addEventListener('change', (e) => {
+                part.bought = e.target.checked;
+                saveState();
+                renderAll();
+              });
+
+              tr.querySelector('.inline-qty-input').addEventListener('change', (e) => {
+                part.qty = Math.max(1, parseInt(e.target.value, 10) || 1);
+                saveState();
+                renderAll();
+              });
+
+              tr.querySelector('.inline-price-input').addEventListener('change', (e) => {
+                part.price = Math.max(0, parseFloat(e.target.value) || 0);
+                saveState();
+                renderAll();
+              });
+
+              tr.querySelector('.inline-ship-input').addEventListener('change', (e) => {
+                part.shipping = Math.max(0, parseFloat(e.target.value) || 0);
+                saveState();
+                renderAll();
+              });
+
+              tr.querySelector('.save-lib-btn').addEventListener('click', () => {
+                savePartToLibrary(part);
+              });
+
+              tr.querySelector('.swap-btn').addEventListener('click', () => openPartModal(cat.id, part.uid));
+              tr.querySelector('.remove-btn').addEventListener('click', () => {
+                build.parts = build.parts.filter(p => p.uid !== part.uid);
+                saveState();
+                renderAll();
+              });
+
+              tbody.appendChild(tr);
+            });
+
+            if (cat.multi) {
+              const addRow = document.createElement('tr');
+              addRow.className = 'no-print';
+              addRow.innerHTML = `
+                <td></td>
+                <td></td>
+                <td colspan="7" style="padding-top:6px; padding-bottom:8px;">
+                  <button class="btn btn-sm add-more-btn">+ Add Another ${cat.label}</button>
+                </td>
+              `;
+              addRow.querySelector('.add-more-btn').addEventListener('click', () => openPartModal(cat.id, null));
+              tbody.appendChild(addRow);
+            }
+          }
+        }
+
+        renderCostBreakdown(m);
+      }
+
+      function savePartToLibrary(partObj) {
+        const exists = state.customLibrary.some(
+          x => x.category === partObj.category && x.name.toLowerCase() === partObj.name.toLowerCase()
+        );
+        if (exists) {
+          showToast('Already in My Saved Parts');
+          return;
+        }
+        const entry = clonePartObject(partObj, true);
+        entry.bought = false;
+        entry.qty = 1;
+        state.customLibrary.unshift(entry);
+        saveState();
+        $('#libCountBtn').textContent = state.customLibrary.length;
+        $('#tabLibCount').textContent = state.customLibrary.length;
+        showToast(`Saved "${entry.name}" to My Saved Parts`);
+      }
+
+      function renderAll() {
+        renderSidebar();
+        renderActiveBuild();
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeAttr(str) {
+        const s = String(str ?? '').trim();
+        if (!/^https?:\/\//i.test(s)) return '#';
+        return escapeHtml(s);
+      }
+
+      // Part Picker Modal
+      function openPartModal(categoryId, editingPartUid, initialTab = 'catalog') {
+        modalContext = { category: categoryId, editingPartUid };
+        const cat = CATEGORIES.find(c => c.id === categoryId) || CATEGORIES[0];
+        $('#modalTitle').textContent = editingPartUid ? `Edit / Swap ${cat.label}` : `Choose ${cat.label}`;
+
+        const cpCat = $('#cpCategory');
+        cpCat.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+        cpCat.value = categoryId;
+
+        const build = getActiveBuild();
+        const existing = editingPartUid ? build.parts.find(p => p.uid === editingPartUid) : null;
+
+        $('#cpName').value = existing ? existing.name : '';
+        $('#cpPrice').value = existing ? existing.price : '';
+        $('#cpShipping').value = existing ? (existing.shipping || 0) : 0;
+        $('#cpWatts').value = existing ? (existing.watts || 0) : 0;
+        $('#cpMerchant').value = existing ? (existing.merchant || 'Custom') : 'Custom';
+        $('#cpUrl').value = existing ? (existing.url || '') : '';
+        $('#cpSocket').value = existing ? (existing.socket || (existing.sockets ? existing.sockets.join(', ') : '')) : '';
+        $('#cpMemoryType').value = existing ? (existing.memoryType || '') : '';
+        $('#cpFormFactor').value = existing ? (existing.formFactor || '') : '';
+        $('#cpPsuGpu').value = existing ? (existing.psuWatts || existing.gpuLength || existing.maxGpuLength || '') : '';
+        $('#cpCoolerDim').value = existing ? (existing.coolerHeight || existing.maxCoolerHeight || '') : '';
+        $('#cpRadiator').value = existing ? (existing.radiatorSize || existing.maxRadiatorSize || '') : '';
+        $('#cpDimmSticks').value = existing ? (existing.dimmSlots || existing.sticks || '') : '';
+        $('#cpM2Slots').value = existing ? (existing.m2Slots || '') : '';
+        $('#cpStorageIf').value = existing ? (existing.storageInterface || existing.sataPorts || '') : '';
+        $('#cpSpecs').value = existing ? (existing.specs || []).join(', ') : '';
+        $('#cpSaveToLibrary').checked = !existing;
+        $('#saveCustomBtn').textContent = existing ? 'Save Part Changes' : 'Add Part to Build';
+
+        $('#catalogSearchInput').value = '';
+        $('#librarySearchInput').value = '';
+        $('#libraryCategoryOnlyCheckbox').checked = initialTab !== 'library';
+
+        const tabToOpen = (existing && existing.custom && initialTab === 'catalog') ? 'custom' : initialTab;
+        switchModalTab(tabToOpen);
+        renderCatalogList();
+        renderLibraryList();
+        $('#partModalBackdrop').classList.add('open');
+
+        if (tabToOpen === 'custom') $('#cpName').focus();
+        else if (tabToOpen === 'library') $('#librarySearchInput').focus();
+        else $('#catalogSearchInput').focus();
+      }
+
+      function closePartModal() {
+        $('#partModalBackdrop').classList.remove('open');
+      }
+
+      function switchModalTab(tab) {
+        $('#tabCatalogBtn').classList.toggle('active', tab === 'catalog');
+        $('#tabLibraryBtn').classList.toggle('active', tab === 'library');
+        $('#tabCustomBtn').classList.toggle('active', tab === 'custom');
+        $('#catalogPane').style.display = tab === 'catalog' ? 'flex' : 'none';
+        $('#libraryPane').style.display = tab === 'library' ? 'flex' : 'none';
+        $('#customPane').style.display = tab === 'custom' ? 'block' : 'none';
+        if (tab === 'library') renderLibraryList();
+      }
+
+      function renderCatalogList() {
+        const build = getActiveBuild();
+        const query = $('#catalogSearchInput').value.trim().toLowerCase();
+        const sort = $('#catalogSortSelect').value;
+        const compatOnly = $('#compatOnlyCheckbox').checked;
+
+        let items = CATALOG.filter(c => c.category === modalContext.category);
+
+        if (query) {
+          items = items.filter(c =>
+            c.name.toLowerCase().includes(query) ||
+            (c.merchant || '').toLowerCase().includes(query) ||
+            (c.specs || []).some(s => s.toLowerCase().includes(query))
+          );
+        }
+
+        const annotated = items.map(item => ({
+          item,
+          incompatReason: isCatalogPartCompatible(build, item)
+        }));
+
+        const filtered = compatOnly ? annotated.filter(x => !x.incompatReason) : annotated;
+
+        filtered.sort((a, b) => {
+          if (sort === 'price-asc') return a.item.price - b.item.price;
+          if (sort === 'price-desc') return b.item.price - a.item.price;
+          return a.item.name.localeCompare(b.item.name);
+        });
+
+        const listEl = $('#catalogList');
+        listEl.innerHTML = '';
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              No matching catalog parts found.<br>
+              Try unchecking <strong>Compatible only</strong>, check <strong>My Saved Parts</strong>, or add a <strong>Custom / Manual Part</strong>.
+            </div>
+          `;
+          return;
+        }
+
+        for (const { item, incompatReason } of filtered) {
+          const card = document.createElement('div');
+          card.className = 'catalog-item' + (incompatReason ? ' incompatible' : '');
+          const specsHtml = (item.specs || []).map(s => `<span class="badge">${escapeHtml(s)}</span>`).join('');
+          const warnHtml = incompatReason
+            ? `<div style="font-size:0.75rem; color:var(--danger); font-weight:600;">⚠ ${escapeHtml(incompatReason)}</div>`
+            : '';
+
+          card.innerHTML = `
+            <div class="catalog-info">
+              <div class="catalog-name">${escapeHtml(item.name)}</div>
+              <div class="spec-badges">${specsHtml}</div>
+              ${warnHtml}
+            </div>
+            <div class="catalog-right">
+              <div>
+                <div class="catalog-price">${formatMoney(item.price)}</div>
+                <div class="catalog-merchant">${escapeHtml(item.merchant)} · ${item.watts}W</div>
+              </div>
+              <button class="btn btn-sm star-cat-btn" title="Save to My Saved Parts">★</button>
+              <button class="btn btn-primary btn-sm select-part-btn">Add</button>
+            </div>
+          `;
+
+          card.querySelector('.star-cat-btn').addEventListener('click', () => {
+            savePartToLibrary(clonePartObject(item, false));
+          });
+
+          card.querySelector('.select-part-btn').addEventListener('click', () => {
+            applyPartToBuild(clonePartObject(item, false));
+            closePartModal();
+          });
+
+          listEl.appendChild(card);
+        }
+      }
+
+      function renderLibraryList() {
+        const query = $('#librarySearchInput').value.trim().toLowerCase();
+        const catOnly = $('#libraryCategoryOnlyCheckbox').checked;
+        let items = [...state.customLibrary];
+
+        if (catOnly) {
+          items = items.filter(i => i.category === modalContext.category);
+        }
+        if (query) {
+          items = items.filter(i =>
+            i.name.toLowerCase().includes(query) ||
+            (i.merchant || '').toLowerCase().includes(query) ||
+            (i.specs || []).some(s => s.toLowerCase().includes(query))
+          );
+        }
+
+        const listEl = $('#libraryList');
+        listEl.innerHTML = '';
+
+        if (items.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              No saved parts yet${catOnly ? ' in this category' : ''}.<br>
+              Click <strong>★</strong> on any part or check <em>Save to "My Saved Parts"</em> when adding a custom part.
+            </div>
+          `;
+          return;
+        }
+
+        for (const item of items) {
+          const catDef = CATEGORIES.find(c => c.id === item.category);
+          const card = document.createElement('div');
+          card.className = 'catalog-item';
+          const specsHtml = (item.specs || []).map(s => `<span class="badge">${escapeHtml(s)}</span>`).join('');
+          card.innerHTML = `
+            <div class="catalog-info">
+              <div class="catalog-name">${escapeHtml(item.name)} <span class="badge badge-custom">${escapeHtml(catDef ? catDef.label : item.category)}</span></div>
+              <div class="spec-badges">${specsHtml}</div>
+            </div>
+            <div class="catalog-right">
+              <div>
+                <div class="catalog-price">${formatMoney(item.price)}</div>
+                <div class="catalog-merchant">${escapeHtml(item.merchant || 'Custom')} · ${item.watts || 0}W</div>
+              </div>
+              <button class="btn btn-primary btn-sm use-lib-btn">Add</button>
+              <button class="btn btn-sm btn-danger del-lib-btn" title="Delete from library">✕</button>
+            </div>
+          `;
+
+          card.querySelector('.use-lib-btn').addEventListener('click', () => {
+            applyPartToBuild(clonePartObject(item, true));
+            closePartModal();
+          });
+
+          card.querySelector('.del-lib-btn').addEventListener('click', () => {
+            state.customLibrary = state.customLibrary.filter(x => x.uid !== item.uid);
+            saveState();
+            $('#libCountBtn').textContent = state.customLibrary.length;
+            $('#tabLibCount').textContent = state.customLibrary.length;
+            renderLibraryList();
+            showToast('Removed from My Saved Parts');
+          });
+
+          listEl.appendChild(card);
+        }
+      }
+
+      function applyPartToBuild(partObj) {
+        const build = getActiveBuild();
+        const cat = CATEGORIES.find(c => c.id === partObj.category);
+
+        if (modalContext.editingPartUid) {
+          const idx = build.parts.findIndex(p => p.uid === modalContext.editingPartUid);
+          if (idx >= 0) {
+            partObj.uid = modalContext.editingPartUid;
+            partObj.qty = build.parts[idx].qty || 1;
+            partObj.bought = Boolean(build.parts[idx].bought);
+            build.parts[idx] = partObj;
+          } else {
+            build.parts.push(partObj);
+          }
+        } else if (cat && !cat.multi) {
+          build.parts = build.parts.filter(p => p.category !== partObj.category);
+          build.parts.push(partObj);
+        } else {
+          build.parts.push(partObj);
+        }
+
+        saveState();
+        renderAll();
+        showToast(`Added ${partObj.name}`);
+      }
+
+      // Side-by-Side Build Comparison Modal
+      function openCompareModal() {
+        const selects = [$('#compareSelect0'), $('#compareSelect1'), $('#compareSelect2')];
+        selects.forEach((sel, idx) => {
+          const opts = (idx === 2 ? `<option value="">— None —</option>` : '') +
+            state.builds.map(b => `<option value="${b.id}">${escapeHtml(b.name || 'Untitled Build')}</option>`).join('');
+          sel.innerHTML = opts;
+        });
+
+        $('#compareSelect0').value = state.activeBuildId;
+        $('#compareSelect1').value = state.builds[1] ? state.builds[1].id : state.builds[0].id;
+        $('#compareSelect2').value = state.builds[2] ? state.builds[2].id : '';
+
+        renderCompareTable();
+        $('#compareModalBackdrop').classList.add('open');
+      }
+
+      function renderCompareTable() {
+        const ids = [$('#compareSelect0').value, $('#compareSelect1').value, $('#compareSelect2').value].filter(Boolean);
+        const selectedBuilds = ids.map(id => state.builds.find(b => b.id === id)).filter(Boolean);
+        const container = $('#compareTableContainer');
+
+        if (selectedBuilds.length === 0) {
+          container.innerHTML = `<div class="empty-state">Select builds to compare.</div>`;
+          return;
+        }
+
+        const metricsList = selectedBuilds.map(b => ({
+          build: b,
+          m: calcBuildMetrics(b),
+          issues: analyzeCompatibility(b)
+        }));
+        const base = metricsList[0];
+
+        const fmtDelta = (val, baseVal, isMoney = true) => {
+          const d = val - baseVal;
+          if (Math.abs(d) < 0.01) return `<span class="delta-zero">(same)</span>`;
+          const cls = d > 0 ? 'delta-pos' : 'delta-neg';
+          const sign = d > 0 ? '+' : '-';
+          return `<span class="${cls}">(${sign}${isMoney ? formatMoney(Math.abs(d)) : Math.abs(d) + 'W'})</span>`;
+        };
+
+        let html = `<table class="compare-table"><thead><tr><th style="width:155px;">Metric / Part</th>`;
+        for (const item of metricsList) {
+          html += `<th>${escapeHtml(item.build.name || 'Untitled Build')}</th>`;
+        }
+        html += `</tr></thead><tbody>`;
+
+        // Summary rows
+        html += `<tr><td><strong>Total Cost</strong></td>`;
+        metricsList.forEach((item, idx) => {
+          html += `<td><strong style="font-family:var(--mono); color:var(--accent);">${formatMoney(item.m.totalCost)}</strong> ${idx > 0 ? fmtDelta(item.m.totalCost, base.m.totalCost, true) : ''}</td>`;
+        });
+        html += `</tr>`;
+
+        html += `<tr><td><strong>Remaining to Buy</strong></td>`;
+        metricsList.forEach(item => {
+          html += `<td style="font-family:var(--mono);">${formatMoney(item.m.remainingCost)} <span style="color:var(--text-muted); font-size:0.75rem;">(${item.m.boughtItems}/${item.m.totalItems} bought)</span></td>`;
+        });
+        html += `</tr>`;
+
+        html += `<tr><td><strong>Est. Wattage</strong></td>`;
+        metricsList.forEach((item, idx) => {
+          html += `<td><strong style="font-family:var(--mono);">${item.m.totalWatts}W</strong> ${idx > 0 ? fmtDelta(item.m.totalWatts, base.m.totalWatts, false) : ''}</td>`;
+        });
+        html += `</tr>`;
+
+        html += `<tr><td><strong>Compatibility</strong></td>`;
+        metricsList.forEach(item => {
+          const errs = item.issues.filter(i => i.level === 'error').length;
+          const warns = item.issues.filter(i => i.level === 'warn').length;
+          const color = errs > 0 ? 'var(--danger)' : (warns > 0 ? 'var(--warn)' : 'var(--success)');
+          const label = errs > 0 ? `${errs} Error(s)` : (warns > 0 ? `${warns} Warning(s)` : 'OK');
+          html += `<td style="font-weight:700; color:${color};">${label}</td>`;
+        });
+        html += `</tr>`;
+
+        // Category rows
+        for (const cat of CATEGORIES) {
+          const cellStrings = metricsList.map(item => {
+            const parts = item.build.parts.filter(p => p.category === cat.id);
+            if (parts.length === 0) return '—';
+            return parts.map(p => `${p.name}${p.qty > 1 ? ` (x${p.qty})` : ''}`).join(' + ');
+          });
+
+          const allEmpty = cellStrings.every(s => s === '—');
+          if (allEmpty && !cat.core) continue;
+
+          const hasDiff = new Set(cellStrings).size > 1;
+          html += `<tr class="${hasDiff ? 'diff-row' : ''}"><td><strong>${escapeHtml(cat.label)}</strong></td>`;
+          metricsList.forEach(item => {
+            const parts = item.build.parts.filter(p => p.category === cat.id);
+            if (parts.length === 0) {
+              html += `<td style="color:var(--text-muted);">—</td>`;
+            } else {
+              const content = parts.map(p => {
+                const line = (Number(p.price) || 0) * Math.max(1, Number(p.qty) || 1) + (Number(p.shipping) || 0);
+                return `<div>${escapeHtml(p.name)}${p.qty > 1 ? ` <strong>×${p.qty}</strong>` : ''} <span style="font-family:var(--mono); font-size:0.76rem; color:var(--text-secondary);">(${formatMoney(line)})</span></div>`;
+              }).join('');
+              html += `<td>${content}</td>`;
+            }
+          });
+          html += `</tr>`;
+        }
+
+        html += `</tbody></table>`;
+        container.innerHTML = html;
+      }
+
+      // Exports
+      function copyMarkdown() {
+        const build = getActiveBuild();
+        const m = calcBuildMetrics(build);
+        const lines = [
+          `### ${build.name || 'PC Build'}`,
+          '',
+          '| Type | Item | Merchant | Qty | Status | Price |',
+          '|:---|:---|:---|:---:|:---:|---:|'
+        ];
+        for (const cat of CATEGORIES) {
+          const parts = build.parts.filter(p => p.category === cat.id);
+          for (const p of parts) {
+            const itemText = p.url ? `[${p.name}](${p.url})` : p.name;
+            const lineTotal = (Number(p.price) || 0) * Math.max(1, Number(p.qty) || 1) + (Number(p.shipping) || 0);
+            lines.push(`| **${cat.label}** | ${itemText} | ${p.merchant || '—'} | ${p.qty || 1} | ${p.bought ? 'Bought' : 'Pending'} | ${formatMoney(lineTotal)} |`);
+          }
+        }
+        lines.push(`| | **Total (${state.currency})** | **Est. ${m.totalWatts}W** | | **Rem: ${formatMoney(m.remainingCost)}** | **${formatMoney(m.totalCost)}** |`);
+        const md = lines.join('\n');
+
+        navigator.clipboard.writeText(md).then(() => {
+          showToast('Copied Markdown table to clipboard');
+        }).catch(() => {
+          prompt('Copy Markdown below:', md);
+        });
+      }
+
+      function exportCsv() {
+        const build = getActiveBuild();
+        const headers = ['Category', 'Part Name', 'Merchant', 'Bought', 'Qty', 'Unit Price', 'Shipping', 'Line Total', 'Wattage', 'URL'];
+        const rows = [headers.join(',')];
+        for (const p of build.parts) {
+          const cat = CATEGORIES.find(c => c.id === p.category);
+          const qty = Math.max(1, Number(p.qty) || 1);
+          const price = Number(p.price) || 0;
+          const ship = Number(p.shipping) || 0;
+          const vals = [
+            cat ? cat.label : p.category,
+            p.name,
+            p.merchant || '',
+            p.bought ? 'Yes' : 'No',
+            qty,
+            price.toFixed(2),
+            ship.toFixed(2),
+            (price * qty + ship).toFixed(2),
+            (Number(p.watts) || 0) * qty,
+            p.url || ''
+          ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+          rows.push(vals.join(','));
+        }
+        downloadBlob(rows.join('\n'), `${slugify(build.name)}.csv`, 'text/csv;charset=utf-8;');
+        showToast('Exported CSV');
+      }
+
+      function exportJson() {
+        const payload = JSON.stringify(state, null, 2);
+        downloadBlob(payload, `pc-builder-builds.json`, 'application/json');
+        showToast('Exported builds & library to JSON');
+      }
+
+      function downloadBlob(content, filename, type) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function slugify(str) {
+        return (str || 'pc-build').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'pc-build';
+      }
+
+      // Theme
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem(THEME_KEY, theme);
+        $('#themeToggleBtn').textContent = theme === 'light' ? 'Dark Mode' : 'Light Mode';
+      }
+
+      // Event Wiring
+      function initEvents() {
+        $('#newBuildBtn').addEventListener('click', () => {
+          const newBuild = {
+            id: uid(),
+            name: `Custom Build #${state.builds.length + 1}`,
+            budget: '',
+            notes: '',
+            updatedAt: Date.now(),
+            parts: []
+          };
+          state.builds.unshift(newBuild);
+          state.activeBuildId = newBuild.id;
+          saveState();
+          renderAll();
+          $('#buildNameInput').focus();
+          $('#buildNameInput').select();
+          showToast('Created new build');
+        });
+
+        $('#duplicateBuildBtn').addEventListener('click', () => {
+          const cur = getActiveBuild();
+          const copy = JSON.parse(JSON.stringify(cur));
+          copy.id = uid();
+          copy.name = `${cur.name} (Copy)`;
+          copy.parts = copy.parts.map(p => ({ ...p, uid: uid() }));
+          state.builds.unshift(copy);
+          state.activeBuildId = copy.id;
+          saveState();
+          renderAll();
+          showToast('Duplicated build');
+        });
+
+        $('#clearPartsBtn').addEventListener('click', () => {
+          const cur = getActiveBuild();
+          if (cur.parts.length === 0) return;
+          if (!confirm(`Remove all ${cur.parts.length} parts from "${cur.name}"?`)) return;
+          cur.parts = [];
+          saveState();
+          renderAll();
+          showToast('Cleared parts');
+        });
+
+        $('#deleteBuildBtn').addEventListener('click', () => {
+          if (state.builds.length <= 1) return;
+          const cur = getActiveBuild();
+          if (!confirm(`Delete build "${cur.name}"?`)) return;
+          state.builds = state.builds.filter(b => b.id !== cur.id);
+          state.activeBuildId = state.builds[0].id;
+          saveState();
+          renderAll();
+          showToast('Deleted build');
+        });
+
+        $('#buildNameInput').addEventListener('input', (e) => {
+          const cur = getActiveBuild();
+          cur.name = e.target.value;
+          saveState();
+          renderSidebar();
+        });
+
+        $('#buildNotesInput').addEventListener('input', (e) => {
+          const cur = getActiveBuild();
+          cur.notes = e.target.value;
+          saveState();
+        });
+
+        $('#buildBudgetInput').addEventListener('input', (e) => {
+          const cur = getActiveBuild();
+          cur.budget = e.target.value === '' ? '' : Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          renderActiveBuild();
+        });
+
+        $('#currencySelect').addEventListener('change', (e) => {
+          state.currency = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        $('#addCustomAnyBtn').addEventListener('click', () => openPartModal('accessory', null, 'custom'));
+        $('#openLibraryBtn').addEventListener('click', () => openPartModal('accessory', null, 'library'));
+
+        // Part Modal controls
+        $('#closeModalBtn').addEventListener('click', closePartModal);
+        $('#cancelCustomBtn').addEventListener('click', closePartModal);
+        $('#partModalBackdrop').addEventListener('click', (e) => {
+          if (e.target === $('#partModalBackdrop')) closePartModal();
+        });
+
+        // Compare Modal controls
+        $('#compareBuildsBtn').addEventListener('click', openCompareModal);
+        $('#closeCompareBtn').addEventListener('click', () => $('#compareModalBackdrop').classList.remove('open'));
+        $('#compareModalBackdrop').addEventListener('click', (e) => {
+          if (e.target === $('#compareModalBackdrop')) $('#compareModalBackdrop').classList.remove('open');
+        });
+        ['#compareSelect0', '#compareSelect1', '#compareSelect2'].forEach(sel => {
+          $(sel).addEventListener('change', renderCompareTable);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            $('#partModalBackdrop').classList.remove('open');
+            $('#compareModalBackdrop').classList.remove('open');
+          }
+        });
+
+        $('#tabCatalogBtn').addEventListener('click', () => switchModalTab('catalog'));
+        $('#tabLibraryBtn').addEventListener('click', () => switchModalTab('library'));
+        $('#tabCustomBtn').addEventListener('click', () => switchModalTab('custom'));
+        $('#catalogSearchInput').addEventListener('input', renderCatalogList);
+        $('#catalogSortSelect').addEventListener('change', renderCatalogList);
+        $('#compatOnlyCheckbox').addEventListener('change', renderCatalogList);
+        $('#librarySearchInput').addEventListener('input', renderLibraryList);
+        $('#libraryCategoryOnlyCheckbox').addEventListener('change', renderLibraryList);
+
+        $('#customPartForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const category = $('#cpCategory').value;
+          const psuGpuVal = Number($('#cpPsuGpu').value) || 0;
+          const coolerDimVal = Number($('#cpCoolerDim').value) || 0;
+          const radVal = Number($('#cpRadiator').value) || 0;
+          const dimmSticksVal = Number($('#cpDimmSticks').value) || 0;
+          const m2Val = Number($('#cpM2Slots').value) || 0;
+          const storageIfRaw = $('#cpStorageIf').value.trim();
+          const socketInput = $('#cpSocket').value.trim();
+          const specs = $('#cpSpecs').value.split(',').map(s => s.trim()).filter(Boolean);
+
+          const partObj = {
+            uid: modalContext.editingPartUid || uid(),
+            category,
+            name: $('#cpName').value.trim(),
+            price: Math.max(0, parseFloat($('#cpPrice').value) || 0),
+            shipping: Math.max(0, parseFloat($('#cpShipping').value) || 0),
+            qty: 1,
+            bought: false,
+            watts: Math.max(0, parseInt($('#cpWatts').value, 10) || 0),
+            merchant: $('#cpMerchant').value.trim() || 'Custom',
+            url: $('#cpUrl').value.trim(),
+            specs,
+            socket: category === 'cooler' ? '' : socketInput,
+            sockets: category === 'cooler' && socketInput ? socketInput.split(/[,\s/]+/).filter(Boolean) : undefined,
+            memoryType: $('#cpMemoryType').value,
+            formFactor: $('#cpFormFactor').value,
+            psuWatts: category === 'psu' ? psuGpuVal : 0,
+            gpuLength: category === 'gpu' ? psuGpuVal : 0,
+            maxGpuLength: category === 'case' ? psuGpuVal : 0,
+            coolerHeight: category === 'cooler' ? coolerDimVal : 0,
+            maxCoolerHeight: category === 'case' ? coolerDimVal : 0,
+            radiatorSize: category === 'cooler' ? radVal : 0,
+            maxRadiatorSize: category === 'case' ? radVal : 0,
+            dimmSlots: category === 'motherboard' ? dimmSticksVal : 0,
+            sticks: category === 'memory' ? dimmSticksVal : 0,
+            m2Slots: category === 'motherboard' ? m2Val : 0,
+            sataPorts: category === 'motherboard' ? (parseInt(storageIfRaw, 10) || 0) : 0,
+            storageInterface: category === 'storage' ? storageIfRaw : '',
+            custom: true
+          };
+
+          if ($('#cpSaveToLibrary').checked) {
+            savePartToLibrary(partObj);
+          }
+
+          applyPartToBuild(partObj);
+          closePartModal();
+        });
+
+        // Header tools
+        $('#shareUrlBtn').addEventListener('click', shareBuildUrl);
+        $('#copyMdBtn').addEventListener('click', copyMarkdown);
+        $('#exportCsvBtn').addEventListener('click', exportCsv);
+        $('#exportJsonBtn').addEventListener('click', exportJson);
+        $('#importJsonBtn').addEventListener('click', () => $('#importFileInput').click());
+        $('#importFileInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (data && Array.isArray(data.builds) && data.builds.length > 0) {
+                state = {
+                  currency: data.currency || 'AUD',
+                  activeBuildId: data.activeBuildId,
+                  builds: data.builds,
+                  customLibrary: Array.isArray(data.customLibrary) ? data.customLibrary : []
+                };
+                if (!state.builds.some(b => b.id === state.activeBuildId)) {
+                  state.activeBuildId = state.builds[0].id;
+                }
+                saveState();
+                renderAll();
+                showToast(`Imported ${state.builds.length} build(s)`);
+              } else {
+                alert('Invalid JSON format. Expected a PC Builder export file.');
+              }
+            } catch (err) {
+              alert('Could not parse JSON file.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        $('#printBtn').addEventListener('click', () => window.print());
+        $('#themeToggleBtn').addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'light' ? 'dark' : 'light');
+        });
+      }
+
+      // Bootstrap
+      const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+      applyTheme(savedTheme);
+      loadState();
+      checkSharedBuildInHash();
+      initEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
