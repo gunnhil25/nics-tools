@@ -12,6 +12,7 @@ A personal monorepo of standalone utilities, small web apps, and scripts.
 | **`VLAN-Planner/`** | HTML5, Vanilla CSS, JS | Client-side VLSM subnetting and VLAN segmentation planner with visual IP space map, templates, and CSV/JSON/Markdown export. | [README](VLAN-Planner/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/VLAN-Planner/) |
 | **`Rack-Planner/`** | HTML5, Vanilla CSS, JS | Interactive visual 19" server &amp; network rack builder with drag-and-drop U slots, power estimation, and CSV/JSON/Markdown export. | [README](Rack-Planner/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/Rack-Planner/) |
 | **`PC-Builder/`** | HTML5, Vanilla CSS, JS | PCPartPicker-style PC system builder with multi-build saving, curated + custom part catalog, compatibility checks, wattage &amp; budget tracking, and CSV/JSON/Markdown export. | [README](PC-Builder/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/PC-Builder/) |
+| **`pwrotate-tracker/`** | HTML5, Vanilla CSS, JS | Zero-secret credential hygiene and password rotation tracker with in-memory Bitwarden JSON sanitization, auto-triage, weekly focus queue, and backup export. | [README](pwrotate-tracker/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/pwrotate-tracker/) |
 
 ---
 
@@ -23,6 +24,12 @@ nics-tools/
 ├── PC-Builder/
 │   ├── README.md
 │   └── index.html
+├── pwrotate-tracker/
+│   ├── README.md
+│   ├── app.js
+│   ├── index.html
+│   ├── manifest.json
+│   └── styles.css
 ├── Rack-Planner/
 │   ├── README.md
 │   └── index.html
