@@ -786,15 +786,42 @@
       color: var(--text-primary);
     }
 
+    /* Toast notifications */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 999;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     @media (max-width: 1024px) {
       .workspace { grid-template-columns: 1fr; }
       .sidebar { position: static; }
+      .preset-list { max-height: 280px; }
     }
 
     @media (max-width: 720px) {
       body { padding: 12px 12px 32px; }
       .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .col-8, .col-6, .col-4, .col-3, .col-2 { grid-column: span 12; }
+      .chart-row { grid-template-columns: 115px minmax(0, 1fr) 80px; }
     }
 
     @media (max-width: 480px) {
@@ -1119,6 +1146,9 @@
     </div>
   </div>
 
+  <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;">
+  <div class="toast" id="toastEl" role="status" aria-live="polite"></div>
+
   <script>
     (() => {
       const STORAGE_KEY = 'appliance_kwh_v1';
@@ -1128,6 +1158,11 @@
       const els = {
         currencySelect: document.getElementById('currencySelect'),
         globalRateInput: document.getElementById('globalRateInput'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        importJsonBtn: document.getElementById('importJsonBtn'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        importJsonInput: document.getElementById('importJsonInput'),
+        toastEl: document.getElementById('toastEl'),
         themeToggleBtn: document.getElementById('themeToggleBtn'),
         draftStatusBadge: document.getElementById('draftStatusBadge'),
         presetCountLabel: document.getElementById('presetCountLabel'),
@@ -1313,6 +1348,36 @@
       }
 
       let state = loadState();
+      let toastTimer = null;
+
+      function showToast(message) {
+        els.toastEl.textContent = message;
+        els.toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastEl.classList.remove('show');
+        }, 2600);
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function csvCell(value) {
+        const str = String(value ?? '');
+        if (/[",\r\n]/.test(str)) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      }
 
       function num(value, fallback = 0) {
         const parsed = parseFloat(value);
@@ -1756,6 +1821,7 @@
         saveState();
         calculateFromInputs();
         renderSidebar();
+        showToast(existingIndex >= 0 ? `Updated "${form.name}"` : `Saved "${form.name}"`);
       }
 
       els.themeToggleBtn.addEventListener('click', () => {
@@ -1877,6 +1943,136 @@
           clearFormForNew();
           els.helperFeedback.textContent = 'Cleared calculator inputs.';
         }
+      });
+
+      els.exportJsonBtn.addEventListener('click', () => {
+        const payload = {
+          app: 'Appliance-Kwh',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          currency: state.currency,
+          globalRate: state.globalRate,
+          presets: state.presets
+        };
+        downloadFile('appliance-kwh-presets.json', JSON.stringify(payload, null, 2), 'application/json');
+        showToast(`Exported ${state.presets.length} preset(s) to JSON`);
+      });
+
+      els.importJsonBtn.addEventListener('click', () => {
+        els.importJsonInput.value = '';
+        els.importJsonInput.click();
+      });
+
+      els.importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            const incomingList = Array.isArray(parsed)
+              ? parsed
+              : (parsed && Array.isArray(parsed.presets) ? parsed.presets : null);
+
+            if (!incomingList) {
+              showToast('Invalid JSON format: expected presets array.');
+              return;
+            }
+
+            if (parsed && !Array.isArray(parsed)) {
+              if (['$', '€', '£'].includes(parsed.currency)) {
+                state.currency = parsed.currency;
+                els.currencySelect.value = state.currency;
+              }
+              if (Number.isFinite(parsed.globalRate) && parsed.globalRate >= 0) {
+                state.globalRate = parsed.globalRate;
+                els.globalRateInput.value = String(state.globalRate);
+              }
+            }
+
+            const sanitized = incomingList
+              .filter((p) => p && typeof p === 'object')
+              .map((p) => ({
+                id: generateId(),
+                name: String(p.name || 'Imported Appliance').slice(0, 120),
+                notes: String(p.notes || '').slice(0, 240),
+                category: String(p.category || 'Other'),
+                watts: num(p.watts, 0),
+                qty: Math.max(1, intNum(p.qty, 1)),
+                volts: String(p.volts ?? ''),
+                currentType: p.currentType === 'DC' ? 'DC' : 'AC',
+                hz: String(p.hz ?? ''),
+                amps: String(p.amps ?? ''),
+                pf: Math.min(1, Math.max(0.1, num(p.pf, 1.0))),
+                dailyHours: Math.min(24, intNum(p.dailyHours, 1)),
+                dailyMinutes: Math.min(59, intNum(p.dailyMinutes, 0)),
+                customHours: intNum(p.customHours, 1),
+                customMinutes: Math.min(59, intNum(p.customMinutes, 0)),
+                useGlobalRate: p.useGlobalRate !== false,
+                customRate: num(p.customRate, state.globalRate),
+                includedInTotal: p.includedInTotal !== false
+              }));
+
+            if (sanitized.length === 0) {
+              showToast('No valid presets found in JSON file.');
+              return;
+            }
+
+            state.presets = [...sanitized, ...state.presets];
+            state.activeId = sanitized[0].id;
+            saveState();
+            loadFormFromPreset(sanitized[0]);
+            renderSidebar();
+            showToast(`Imported ${sanitized.length} preset(s)`);
+          } catch (err) {
+            showToast('Failed to parse JSON file.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      els.exportCsvBtn.addEventListener('click', () => {
+        if (state.presets.length === 0) {
+          showToast('No saved presets to export.');
+          return;
+        }
+        const headers = [
+          'Name', 'Category', 'Notes', 'Watts', 'Qty', 'Total Watts',
+          'Volts', 'Current', 'Hz', 'Rate ($/kWh)', 'Daily Hours',
+          'Hourly kWh', 'Hourly Cost', 'Daily kWh', 'Daily Cost',
+          'Weekly kWh', 'Weekly Cost', 'Monthly kWh', 'Monthly Cost',
+          'Yearly kWh', 'Yearly Cost', 'Included In Total'
+        ];
+        const rows = state.presets.map((p) => {
+          const m = computePresetMetrics(p);
+          return [
+            p.name,
+            p.category,
+            p.notes,
+            num(p.watts, 0),
+            Math.max(1, intNum(p.qty, 1)),
+            m.totalWatts,
+            p.volts,
+            p.currentType,
+            p.hz,
+            m.rate.toFixed(4),
+            m.dailyTotalHours.toFixed(2),
+            m.kwhHourly.toFixed(4),
+            m.costHourly.toFixed(4),
+            m.kwhDaily.toFixed(4),
+            m.costDaily.toFixed(2),
+            m.kwhWeekly.toFixed(4),
+            m.costWeekly.toFixed(2),
+            m.kwhMonthly.toFixed(4),
+            m.costMonthly.toFixed(2),
+            m.kwhYearly.toFixed(2),
+            m.costYearly.toFixed(2),
+            p.includedInTotal !== false ? 'Yes' : 'No'
+          ].map(csvCell).join(',');
+        });
+        const csvContent = [headers.map(csvCell).join(','), ...rows].join('\r\n');
+        downloadFile('appliance-kwh-presets.csv', csvContent, 'text/csv;charset=utf-8;');
+        showToast(`Exported ${state.presets.length} preset(s) to CSV`);
       });
 
       [els.currencySelect, els.globalRateInput].forEach((input) => {

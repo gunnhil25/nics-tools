@@ -13,6 +13,7 @@ A personal monorepo of standalone utilities, small web apps, and scripts.
 | **`Rack-Planner/`** | HTML5, Vanilla CSS, JS | Interactive visual 19" server &amp; network rack builder with drag-and-drop U slots, power estimation, and CSV/JSON/Markdown export. | [README](Rack-Planner/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/Rack-Planner/) |
 | **`PC-Builder/`** | HTML5, Vanilla CSS, JS | PCPartPicker-style PC system builder with multi-build saving, curated + custom part catalog, compatibility checks, wattage &amp; budget tracking, and CSV/JSON/Markdown export. | [README](PC-Builder/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/PC-Builder/) |
 | **`pwrotate-tracker/`** | HTML5, Vanilla CSS, JS | Zero-secret credential hygiene and password rotation tracker with in-memory Bitwarden JSON sanitization, auto-triage, weekly focus queue, and backup export. | [README](pwrotate-tracker/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/pwrotate-tracker/) |
+| **`Appliance-Kwh/`** | HTML5, Vanilla CSS, JS | Household appliance kWh &amp; electricity cost calculator with nameplate specs (V, Hz, W, A), custom run durations, `localStorage` preset sidebar, household totals, and JSON/CSV export. | [README](Appliance-Kwh/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/Appliance-Kwh/) |
 
 ---
 
@@ -21,6 +22,9 @@ A personal monorepo of standalone utilities, small web apps, and scripts.
 ```text
 nics-tools/
 ├── README.md
+├── Appliance-Kwh/
+│   ├── README.md
+│   └── index.html
 ├── PC-Builder/
 │   ├── README.md
 │   └── index.html
