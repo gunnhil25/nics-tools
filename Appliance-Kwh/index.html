@@ -250,13 +250,240 @@
       top: 16px;
     }
 
-    .sidebar-placeholder {
-      padding: 16px;
+    .sidebar-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-search {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-family: var(--sans);
+      outline: none;
+    }
+
+    .sidebar-search:focus {
+      border-color: var(--border-focus);
+    }
+
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 410px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .preset-empty {
+      padding: 18px 12px;
       border: 1px dashed var(--border-strong);
       border-radius: 10px;
       text-align: center;
       color: var(--text-muted);
       font-size: 0.82rem;
+    }
+
+    .preset-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .preset-item:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .preset-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .preset-check {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .preset-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preset-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .preset-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .preset-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .preset-cost {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .preset-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.danger:hover {
+      border-color: rgba(248, 113, 113, 0.45);
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .summary-stat {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .summary-stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .summary-stat-val {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--success);
+    }
+
+    .summary-stat-sub {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    /* Comparison Chart */
+    .chart-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr) 92px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+
+    .chart-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .chart-bar-wrap {
+      height: 12px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .chart-bar {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--success) 100%);
+      transition: width 0.25s ease;
+    }
+
+    .chart-val {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--success);
+      font-weight: 700;
     }
 
     /* Main Column */
@@ -610,11 +837,48 @@
           <div class="card-header">
             <div>
               <div class="card-title">Saved Appliances</div>
-              <div class="card-subtitle">Browser storage presets</div>
+              <div class="card-subtitle" id="presetCountLabel">0 presets saved</div>
             </div>
+            <button type="button" class="btn btn-primary btn-sm" id="newPresetBtn">+ New</button>
           </div>
-          <div class="sidebar-placeholder" id="sidebarPlaceholder">
-            Preset sidebar will be wired in the next step.
+
+          <div class="sidebar-controls">
+            <input type="text" class="sidebar-search" id="presetSearchInput" placeholder="Filter appliances..." aria-label="Filter saved appliances">
+          </div>
+
+          <div class="preset-list" id="presetList"></div>
+        </div>
+
+        <div class="card" id="householdSummaryCard">
+          <div class="card-header" style="margin-bottom:10px;">
+            <div>
+              <div class="card-title">Household Total</div>
+              <div class="card-subtitle" id="summaryIncludedLabel">0 checked appliances</div>
+            </div>
+            <span class="meta-pill neutral" id="summaryTotalWatts">0 W</span>
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-stat">
+              <div class="summary-stat-label">Daily</div>
+              <div class="summary-stat-val" id="summaryDailyCost">$0.00</div>
+              <div class="summary-stat-sub" id="summaryDailyKwh">0.00 kWh</div>
+            </div>
+            <div class="summary-stat">
+              <div class="summary-stat-label">Weekly</div>
+              <div class="summary-stat-val" id="summaryWeeklyCost">$0.00</div>
+              <div class="summary-stat-sub" id="summaryWeeklyKwh">0.00 kWh</div>
+            </div>
+            <div class="summary-stat">
+              <div class="summary-stat-label">Monthly</div>
+              <div class="summary-stat-val" id="summaryMonthlyCost">$0.00</div>
+              <div class="summary-stat-sub" id="summaryMonthlyKwh">0.00 kWh</div>
+            </div>
+            <div class="summary-stat">
+              <div class="summary-stat-label">Yearly</div>
+              <div class="summary-stat-val" id="summaryYearlyCost">$0.00</div>
+              <div class="summary-stat-sub" id="summaryYearlyKwh">0.00 kWh</div>
+            </div>
           </div>
         </div>
       </aside>
@@ -756,8 +1020,8 @@
 
           <div class="action-bar">
             <div class="inline-row">
-              <button type="button" class="btn btn-primary" id="savePresetBtn" disabled title="Preset saving wired in Step 2">Save Preset</button>
-              <button type="button" class="btn" id="saveAsNewBtn" disabled title="Preset saving wired in Step 2">Save as New</button>
+              <button type="button" class="btn btn-primary" id="savePresetBtn">Save Preset</button>
+              <button type="button" class="btn" id="saveAsNewBtn">Save as New</button>
               <button type="button" class="btn" id="resetFormBtn">Reset</button>
             </div>
             <span class="card-subtitle" id="helperFeedback"></span>
@@ -841,12 +1105,23 @@
             </span>
           </div>
         </section>
+
+        <section class="card" id="comparisonChartCard" style="display:none;" aria-label="Yearly cost comparison across saved appliances">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Yearly Cost Comparison</div>
+              <div class="card-subtitle">Estimated annual electricity cost across your saved appliances</div>
+            </div>
+          </div>
+          <div class="chart-rows" id="comparisonChartRows"></div>
+        </section>
       </main>
     </div>
   </div>
 
   <script>
     (() => {
+      const STORAGE_KEY = 'appliance_kwh_v1';
       const DAYS_PER_MONTH = 30.4375;
       const DAYS_PER_YEAR = 365;
 
@@ -854,6 +1129,23 @@
         currencySelect: document.getElementById('currencySelect'),
         globalRateInput: document.getElementById('globalRateInput'),
         themeToggleBtn: document.getElementById('themeToggleBtn'),
+        draftStatusBadge: document.getElementById('draftStatusBadge'),
+        presetCountLabel: document.getElementById('presetCountLabel'),
+        newPresetBtn: document.getElementById('newPresetBtn'),
+        presetSearchInput: document.getElementById('presetSearchInput'),
+        presetList: document.getElementById('presetList'),
+        summaryIncludedLabel: document.getElementById('summaryIncludedLabel'),
+        summaryTotalWatts: document.getElementById('summaryTotalWatts'),
+        summaryDailyCost: document.getElementById('summaryDailyCost'),
+        summaryDailyKwh: document.getElementById('summaryDailyKwh'),
+        summaryWeeklyCost: document.getElementById('summaryWeeklyCost'),
+        summaryWeeklyKwh: document.getElementById('summaryWeeklyKwh'),
+        summaryMonthlyCost: document.getElementById('summaryMonthlyCost'),
+        summaryMonthlyKwh: document.getElementById('summaryMonthlyKwh'),
+        summaryYearlyCost: document.getElementById('summaryYearlyCost'),
+        summaryYearlyKwh: document.getElementById('summaryYearlyKwh'),
+        comparisonChartCard: document.getElementById('comparisonChartCard'),
+        comparisonChartRows: document.getElementById('comparisonChartRows'),
         applianceName: document.getElementById('applianceName'),
         applianceCategory: document.getElementById('applianceCategory'),
         applianceQty: document.getElementById('applianceQty'),
@@ -873,6 +1165,8 @@
         customRateInput: document.getElementById('customRateInput'),
         dailyQuickChips: document.getElementById('dailyQuickChips'),
         customQuickChips: document.getElementById('customQuickChips'),
+        savePresetBtn: document.getElementById('savePresetBtn'),
+        saveAsNewBtn: document.getElementById('saveAsNewBtn'),
         resetFormBtn: document.getElementById('resetFormBtn'),
         helperFeedback: document.getElementById('helperFeedback'),
         effectivePowerPill: document.getElementById('effectivePowerPill'),
@@ -895,6 +1189,130 @@
         continuousMonthlyCost: document.getElementById('continuousMonthlyCost'),
         continuousYearlyCost: document.getElementById('continuousYearlyCost')
       };
+
+      function generateId() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+        return 'app_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function createStarterPresets() {
+        return [
+          {
+            id: generateId(),
+            name: 'Kmart Pedestal Fan',
+            notes: 'Kmart 40cm Electric Fan',
+            category: 'Cooling',
+            watts: 45,
+            qty: 1,
+            volts: '230-240',
+            currentType: 'AC',
+            hz: '50',
+            amps: '',
+            pf: 1.0,
+            dailyHours: 8,
+            dailyMinutes: 0,
+            customHours: 2,
+            customMinutes: 30,
+            useGlobalRate: true,
+            customRate: 0.35,
+            includedInTotal: true
+          },
+          {
+            id: generateId(),
+            name: 'Gaming PC + Monitor',
+            notes: 'Desktop tower + 27" display',
+            category: 'Computing',
+            watts: 350,
+            qty: 1,
+            volts: '230-240',
+            currentType: 'AC',
+            hz: '50',
+            amps: '',
+            pf: 1.0,
+            dailyHours: 4,
+            dailyMinutes: 0,
+            customHours: 1,
+            customMinutes: 0,
+            useGlobalRate: true,
+            customRate: 0.35,
+            includedInTotal: true
+          },
+          {
+            id: generateId(),
+            name: 'Fridge / Freezer (avg)',
+            notes: 'Average compressor duty cycle (~8h/day)',
+            category: 'Kitchen',
+            watts: 120,
+            qty: 1,
+            volts: '230-240',
+            currentType: 'AC',
+            hz: '50',
+            amps: '',
+            pf: 1.0,
+            dailyHours: 8,
+            dailyMinutes: 0,
+            customHours: 24,
+            customMinutes: 0,
+            useGlobalRate: true,
+            customRate: 0.35,
+            includedInTotal: true
+          }
+        ];
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.initialized) {
+              return {
+                initialized: true,
+                theme: parsed.theme === 'light' ? 'light' : 'dark',
+                currency: ['$', '€', '£'].includes(parsed.currency) ? parsed.currency : '$',
+                globalRate: Number.isFinite(parsed.globalRate) && parsed.globalRate >= 0 ? parsed.globalRate : 0.35,
+                activeId: typeof parsed.activeId === 'string' ? parsed.activeId : null,
+                presets: Array.isArray(parsed.presets) ? parsed.presets : []
+              };
+            }
+          }
+        } catch (err) {
+          console.warn('Could not read saved Appliance-Kwh state:', err);
+        }
+
+        const starters = createStarterPresets();
+        const initial = {
+          initialized: true,
+          theme: 'dark',
+          currency: '$',
+          globalRate: 0.35,
+          activeId: starters[0].id,
+          presets: starters
+        };
+        saveState(initial);
+        return initial;
+      }
+
+      function saveState(nextState = state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        } catch (err) {
+          console.warn('Could not save Appliance-Kwh state:', err);
+        }
+      }
+
+      let state = loadState();
 
       function num(value, fallback = 0) {
         const parsed = parseFloat(value);
@@ -951,6 +1369,250 @@
         return (v1 + v2) / 2;
       }
 
+      function computePresetMetrics(preset) {
+        const watts = num(preset.watts, 0);
+        const qty = Math.max(1, intNum(preset.qty, 1));
+        const totalWatts = watts * qty;
+        const kw = totalWatts / 1000;
+        const rate = preset.useGlobalRate !== false
+          ? state.globalRate
+          : num(preset.customRate, state.globalRate);
+        const dh = Math.min(24, intNum(preset.dailyHours, 0));
+        const dm = dh === 24 ? 0 : Math.min(59, intNum(preset.dailyMinutes, 0));
+        const dailyTotalHours = dh + dm / 60;
+        const ch = intNum(preset.customHours, 0);
+        const cm = Math.min(59, intNum(preset.customMinutes, 0));
+        const customTotalHours = ch + cm / 60;
+
+        const kwhHourly = kw;
+        const kwhCustom = kw * customTotalHours;
+        const kwhDaily = kw * dailyTotalHours;
+        const kwhWeekly = kwhDaily * 7;
+        const kwhMonthly = kwhDaily * DAYS_PER_MONTH;
+        const kwhYearly = kwhDaily * DAYS_PER_YEAR;
+
+        return {
+          totalWatts,
+          kw,
+          rate,
+          dailyHours: dh,
+          dailyMinutes: dm,
+          dailyTotalHours,
+          kwhHourly,
+          kwhCustom,
+          kwhDaily,
+          kwhWeekly,
+          kwhMonthly,
+          kwhYearly,
+          costHourly: kwhHourly * rate,
+          costCustom: kwhCustom * rate,
+          costDaily: kwhDaily * rate,
+          costWeekly: kwhWeekly * rate,
+          costMonthly: kwhMonthly * rate,
+          costYearly: kwhYearly * rate
+        };
+      }
+
+      function readFormValues() {
+        const daily = clampDailyDuration();
+        const custom = getCustomDuration();
+        return {
+          name: els.applianceName.value.trim(),
+          notes: els.applianceNotes.value.trim(),
+          category: els.applianceCategory.value,
+          watts: num(els.applianceWatts.value, 0),
+          qty: Math.max(1, intNum(els.applianceQty.value, 1)),
+          volts: els.applianceVolts.value.trim(),
+          currentType: els.applianceCurrentType.value,
+          hz: els.applianceHz.value.trim(),
+          amps: els.applianceAmps.value.trim(),
+          pf: Math.min(1, Math.max(0.1, num(els.appliancePf.value, 1.0))),
+          dailyHours: daily.hours,
+          dailyMinutes: daily.minutes,
+          customHours: custom.hours,
+          customMinutes: custom.minutes,
+          useGlobalRate: els.useGlobalRate.checked,
+          customRate: num(els.customRateInput.value, state.globalRate)
+        };
+      }
+
+      function loadFormFromPreset(preset) {
+        els.applianceName.value = preset.name || '';
+        els.applianceCategory.value = preset.category || 'Other';
+        els.applianceQty.value = String(preset.qty ?? 1);
+        els.applianceNotes.value = preset.notes || '';
+        els.applianceWatts.value = String(preset.watts ?? 0);
+        els.applianceVolts.value = preset.volts ?? '';
+        els.applianceCurrentType.value = preset.currentType || 'AC';
+        els.applianceHz.value = preset.hz ?? '';
+        els.applianceAmps.value = preset.amps ?? '';
+        els.appliancePf.value = String(preset.pf ?? 1.0);
+        els.dailyHours.value = String(preset.dailyHours ?? 0);
+        els.dailyMinutes.value = String(preset.dailyMinutes ?? 0);
+        els.customHours.value = String(preset.customHours ?? 1);
+        els.customMinutes.value = String(preset.customMinutes ?? 0);
+        const useGlobal = preset.useGlobalRate !== false;
+        els.useGlobalRate.checked = useGlobal;
+        els.customRateInput.disabled = useGlobal;
+        els.customRateInput.value = String(useGlobal ? state.globalRate : (preset.customRate ?? state.globalRate));
+        calculateFromInputs();
+      }
+
+      function isFormDirty(activePreset) {
+        if (!activePreset) return false;
+        const form = readFormValues();
+        const keys = [
+          'name', 'notes', 'category', 'watts', 'qty', 'volts',
+          'currentType', 'hz', 'amps', 'pf', 'dailyHours',
+          'dailyMinutes', 'customHours', 'customMinutes', 'useGlobalRate'
+        ];
+        for (const key of keys) {
+          if (String(form[key] ?? '') !== String(activePreset[key] ?? '')) {
+            return true;
+          }
+        }
+        if (!form.useGlobalRate && Number(form.customRate) !== Number(activePreset.customRate)) {
+          return true;
+        }
+        return false;
+      }
+
+      function updateStatusBadge() {
+        const active = state.presets.find((p) => p.id === state.activeId) || null;
+        if (!active) {
+          els.draftStatusBadge.textContent = 'New Calculation';
+          els.draftStatusBadge.classList.remove('dirty');
+          els.savePresetBtn.textContent = 'Save Preset';
+          return;
+        }
+        const dirty = isFormDirty(active);
+        els.savePresetBtn.textContent = 'Update Preset';
+        if (dirty) {
+          els.draftStatusBadge.textContent = 'Unsaved Changes';
+          els.draftStatusBadge.classList.add('dirty');
+        } else {
+          els.draftStatusBadge.textContent = 'Saved Preset';
+          els.draftStatusBadge.classList.remove('dirty');
+        }
+      }
+
+      function renderSidebar() {
+        const query = els.presetSearchInput.value.trim().toLowerCase();
+        const totalCount = state.presets.length;
+        els.presetCountLabel.textContent = `${totalCount} preset${totalCount === 1 ? '' : 's'} saved`;
+
+        const filtered = state.presets.filter((p) => {
+          if (!query) return true;
+          return (
+            (p.name || '').toLowerCase().includes(query) ||
+            (p.category || '').toLowerCase().includes(query) ||
+            (p.notes || '').toLowerCase().includes(query)
+          );
+        });
+
+        if (filtered.length === 0) {
+          els.presetList.innerHTML = `<div class="preset-empty">${
+            totalCount === 0
+              ? 'No saved appliances yet. Enter details and click <strong>Save Preset</strong>.'
+              : 'No saved appliances match your filter.'
+          }</div>`;
+        } else {
+          els.presetList.innerHTML = filtered.map((preset) => {
+            const m = computePresetMetrics(preset);
+            const activeClass = preset.id === state.activeId ? ' active' : '';
+            const checkedAttr = preset.includedInTotal !== false ? ' checked' : '';
+            const dailyStr = formatDuration(m.dailyHours, m.dailyMinutes);
+            return `
+              <div class="preset-item${activeClass}" data-id="${escapeHtml(preset.id)}">
+                <input type="checkbox" class="preset-check" data-action="toggle-include" title="Include in Household Total"${checkedAttr} aria-label="Include ${escapeHtml(preset.name)} in household total">
+                <div class="preset-info">
+                  <div class="preset-title-row">
+                    <span class="preset-name" title="${escapeHtml(preset.name)}">${escapeHtml(preset.name || 'Untitled Appliance')}</span>
+                    <span class="preset-badge">${escapeHtml(preset.category || 'Other')}</span>
+                  </div>
+                  <div class="preset-meta">
+                    <span>${m.totalWatts} W &middot; ${dailyStr}/d</span>
+                    <span class="preset-cost">${formatCost(m.costMonthly, state.currency)}/mo</span>
+                  </div>
+                </div>
+                <div class="preset-actions">
+                  <button type="button" class="icon-btn" data-action="duplicate" title="Duplicate preset" aria-label="Duplicate ${escapeHtml(preset.name)}">&#10697;</button>
+                  <button type="button" class="icon-btn danger" data-action="delete" title="Delete preset" aria-label="Delete ${escapeHtml(preset.name)}">&times;</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        renderHouseholdSummary();
+        renderComparisonChart();
+      }
+
+      function renderHouseholdSummary() {
+        const included = state.presets.filter((p) => p.includedInTotal !== false);
+        els.summaryIncludedLabel.textContent = `${included.length} checked appliance${included.length === 1 ? '' : 's'}`;
+
+        let totalWatts = 0;
+        let dailyKwh = 0;
+        let dailyCost = 0;
+        let weeklyKwh = 0;
+        let weeklyCost = 0;
+        let monthlyKwh = 0;
+        let monthlyCost = 0;
+        let yearlyKwh = 0;
+        let yearlyCost = 0;
+
+        for (const p of included) {
+          const m = computePresetMetrics(p);
+          totalWatts += m.totalWatts;
+          dailyKwh += m.kwhDaily;
+          dailyCost += m.costDaily;
+          weeklyKwh += m.kwhWeekly;
+          weeklyCost += m.costWeekly;
+          monthlyKwh += m.kwhMonthly;
+          monthlyCost += m.costMonthly;
+          yearlyKwh += m.kwhYearly;
+          yearlyCost += m.costYearly;
+        }
+
+        els.summaryTotalWatts.textContent = `${totalWatts.toLocaleString()} W`;
+        els.summaryDailyCost.textContent = formatCost(dailyCost, state.currency);
+        els.summaryDailyKwh.textContent = formatKwh(dailyKwh);
+        els.summaryWeeklyCost.textContent = formatCost(weeklyCost, state.currency);
+        els.summaryWeeklyKwh.textContent = formatKwh(weeklyKwh);
+        els.summaryMonthlyCost.textContent = formatCost(monthlyCost, state.currency);
+        els.summaryMonthlyKwh.textContent = formatKwh(monthlyKwh);
+        els.summaryYearlyCost.textContent = formatCost(yearlyCost, state.currency);
+        els.summaryYearlyKwh.textContent = formatKwh(yearlyKwh);
+      }
+
+      function renderComparisonChart() {
+        if (state.presets.length === 0) {
+          els.comparisonChartCard.style.display = 'none';
+          return;
+        }
+        els.comparisonChartCard.style.display = '';
+
+        const items = state.presets
+          .map((p) => ({ preset: p, metrics: computePresetMetrics(p) }))
+          .sort((a, b) => b.metrics.costYearly - a.metrics.costYearly);
+
+        const maxYearly = Math.max(0.0001, ...items.map((x) => x.metrics.costYearly));
+
+        els.comparisonChartRows.innerHTML = items.map(({ preset, metrics }) => {
+          const pct = Math.max(2, Math.min(100, (metrics.costYearly / maxYearly) * 100));
+          return `
+            <div class="chart-row">
+              <span class="chart-label" title="${escapeHtml(preset.name)}">${escapeHtml(preset.name || 'Untitled')}</span>
+              <div class="chart-bar-wrap">
+                <div class="chart-bar" style="width:${pct.toFixed(1)}%"></div>
+              </div>
+              <span class="chart-val">${formatCost(metrics.costYearly, state.currency)}/yr</span>
+            </div>
+          `;
+        }).join('');
+      }
+
       function calculateFromInputs() {
         const watts = num(els.applianceWatts.value, 0);
         const qty = Math.max(1, intNum(els.applianceQty.value, 1));
@@ -958,10 +1620,13 @@
         const kw = totalWatts / 1000;
 
         const globalRate = num(els.globalRateInput.value, 0.35);
+        state.globalRate = globalRate;
+        state.currency = els.currencySelect.value || '$';
+
         const rate = els.useGlobalRate.checked
           ? globalRate
           : num(els.customRateInput.value, globalRate);
-        const currency = els.currencySelect.value || '$';
+        const currency = state.currency;
 
         const daily = clampDailyDuration();
         const custom = getCustomDuration();
@@ -1005,6 +1670,7 @@
         els.continuousYearlyCost.textContent = formatCost(kwh24Yearly * rate, currency);
 
         syncChipStates(daily, custom);
+        updateStatusBadge();
       }
 
       function syncChipStates(daily, custom) {
@@ -1022,18 +1688,145 @@
       }
 
       function setTheme(theme) {
-        if (theme === 'light') {
+        state.theme = theme === 'light' ? 'light' : 'dark';
+        if (state.theme === 'light') {
           document.documentElement.setAttribute('data-theme', 'light');
           els.themeToggleBtn.textContent = 'Dark Mode';
         } else {
           document.documentElement.removeAttribute('data-theme');
           els.themeToggleBtn.textContent = 'Light Mode';
         }
+        saveState();
+      }
+
+      function clearFormForNew() {
+        state.activeId = null;
+        els.applianceName.value = '';
+        els.applianceCategory.value = 'Other';
+        els.applianceQty.value = '1';
+        els.applianceNotes.value = '';
+        els.applianceWatts.value = '0';
+        els.applianceVolts.value = '230-240';
+        els.applianceCurrentType.value = 'AC';
+        els.applianceHz.value = '50';
+        els.applianceAmps.value = '';
+        els.appliancePf.value = '1.0';
+        els.dailyHours.value = '1';
+        els.dailyMinutes.value = '0';
+        els.customHours.value = '1';
+        els.customMinutes.value = '0';
+        els.useGlobalRate.checked = true;
+        els.customRateInput.disabled = true;
+        els.customRateInput.value = String(state.globalRate);
+        saveState();
+        calculateFromInputs();
+        renderSidebar();
+        els.applianceName.focus();
+      }
+
+      function savePreset(asNew = false) {
+        const form = readFormValues();
+        if (!form.name) {
+          form.name = `Appliance (${form.watts}W)`;
+          els.applianceName.value = form.name;
+        }
+
+        const existingIndex = !asNew && state.activeId
+          ? state.presets.findIndex((p) => p.id === state.activeId)
+          : -1;
+
+        if (existingIndex >= 0) {
+          const existing = state.presets[existingIndex];
+          state.presets[existingIndex] = {
+            ...existing,
+            ...form
+          };
+          els.helperFeedback.textContent = `Updated "${form.name}".`;
+        } else {
+          const newPreset = {
+            id: generateId(),
+            ...form,
+            includedInTotal: true
+          };
+          state.presets.unshift(newPreset);
+          state.activeId = newPreset.id;
+          els.helperFeedback.textContent = `Saved "${form.name}".`;
+        }
+
+        saveState();
+        calculateFromInputs();
+        renderSidebar();
       }
 
       els.themeToggleBtn.addEventListener('click', () => {
-        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-        setTheme(isLight ? 'dark' : 'light');
+        setTheme(state.theme === 'light' ? 'dark' : 'light');
+      });
+
+      els.newPresetBtn.addEventListener('click', () => {
+        clearFormForNew();
+        els.helperFeedback.textContent = 'Started a new appliance calculation.';
+      });
+
+      els.savePresetBtn.addEventListener('click', () => savePreset(false));
+      els.saveAsNewBtn.addEventListener('click', () => savePreset(true));
+
+      els.presetSearchInput.addEventListener('input', renderSidebar);
+
+      els.presetList.addEventListener('click', (e) => {
+        const item = e.target.closest('.preset-item');
+        if (!item) return;
+        const id = item.dataset.id;
+        const idx = state.presets.findIndex((p) => p.id === id);
+        if (idx < 0) return;
+
+        const actionEl = e.target.closest('[data-action]');
+        const action = actionEl ? actionEl.dataset.action : null;
+
+        if (action === 'toggle-include') {
+          state.presets[idx].includedInTotal = actionEl.checked;
+          saveState();
+          renderHouseholdSummary();
+          return;
+        }
+
+        if (action === 'duplicate') {
+          e.stopPropagation();
+          const copy = {
+            ...state.presets[idx],
+            id: generateId(),
+            name: `${state.presets[idx].name} (Copy)`
+          };
+          state.presets.splice(idx + 1, 0, copy);
+          state.activeId = copy.id;
+          saveState();
+          loadFormFromPreset(copy);
+          renderSidebar();
+          els.helperFeedback.textContent = `Duplicated "${copy.name}".`;
+          return;
+        }
+
+        if (action === 'delete') {
+          e.stopPropagation();
+          const removed = state.presets[idx];
+          state.presets.splice(idx, 1);
+          if (state.activeId === id) {
+            state.activeId = state.presets[0] ? state.presets[0].id : null;
+            if (state.activeId) {
+              loadFormFromPreset(state.presets[0]);
+            }
+          }
+          saveState();
+          calculateFromInputs();
+          renderSidebar();
+          els.helperFeedback.textContent = `Deleted "${removed.name}".`;
+          return;
+        }
+
+        state.activeId = id;
+        saveState();
+        loadFormFromPreset(state.presets[idx]);
+        renderSidebar();
+        els.helperFeedback.textContent = `Loaded "${state.presets[idx].name}".`;
       });
 
       els.useGlobalRate.addEventListener('change', () => {
@@ -1076,32 +1869,35 @@
       });
 
       els.resetFormBtn.addEventListener('click', () => {
-        els.applianceName.value = '';
-        els.applianceCategory.value = 'Other';
-        els.applianceQty.value = '1';
-        els.applianceNotes.value = '';
-        els.applianceWatts.value = '0';
-        els.applianceVolts.value = '230-240';
-        els.applianceCurrentType.value = 'AC';
-        els.applianceHz.value = '50';
-        els.applianceAmps.value = '';
-        els.appliancePf.value = '1.0';
-        els.dailyHours.value = '1';
-        els.dailyMinutes.value = '0';
-        els.customHours.value = '1';
-        els.customMinutes.value = '0';
-        els.useGlobalRate.checked = true;
-        els.customRateInput.disabled = true;
-        els.customRateInput.value = els.globalRateInput.value;
-        els.helperFeedback.textContent = 'Cleared calculator inputs.';
-        calculateFromInputs();
+        const active = state.presets.find((p) => p.id === state.activeId);
+        if (active) {
+          loadFormFromPreset(active);
+          els.helperFeedback.textContent = `Reverted edits to "${active.name}".`;
+        } else {
+          clearFormForNew();
+          els.helperFeedback.textContent = 'Cleared calculator inputs.';
+        }
+      });
+
+      [els.currencySelect, els.globalRateInput].forEach((input) => {
+        input.addEventListener('input', () => {
+          calculateFromInputs();
+          saveState();
+          renderSidebar();
+        });
       });
 
       [
-        els.currencySelect,
-        els.globalRateInput,
+        els.applianceName,
+        els.applianceCategory,
         els.applianceQty,
+        els.applianceNotes,
         els.applianceWatts,
+        els.applianceVolts,
+        els.applianceCurrentType,
+        els.applianceHz,
+        els.applianceAmps,
+        els.appliancePf,
         els.dailyHours,
         els.dailyMinutes,
         els.customHours,
@@ -1111,7 +1907,19 @@
         input.addEventListener('input', calculateFromInputs);
       });
 
-      calculateFromInputs();
+      // Hydrate UI on load
+      els.currencySelect.value = state.currency;
+      els.globalRateInput.value = String(state.globalRate);
+      setTheme(state.theme);
+
+      const activePreset = state.presets.find((p) => p.id === state.activeId) || state.presets[0] || null;
+      if (activePreset) {
+        state.activeId = activePreset.id;
+        loadFormFromPreset(activePreset);
+      } else {
+        calculateFromInputs();
+      }
+      renderSidebar();
     })();
   </script>
 </body>
