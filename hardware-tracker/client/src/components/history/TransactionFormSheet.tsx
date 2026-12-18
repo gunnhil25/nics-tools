@@ -67,7 +67,7 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
       setCost('');
       setCostMode('total');
       setSoldPrice('');
-      setPurchaseDate(new Date().toISOString().slice(0, 10));
+      setPurchaseDate('');
       setSoldDate('');
       setVendor('');
       setStatus('Owned');
@@ -249,9 +249,18 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[12px] font-medium text-ios-secondary mb-1">
-                Purchase Date
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-ios-secondary">
+                  Purchase Date
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setPurchaseDate(new Date().toISOString().slice(0, 10))}
+                  className="text-[11px] font-semibold text-ios-blue hover:underline leading-none"
+                >
+                  Today
+                </button>
+              </div>
               <input
                 type="date"
                 value={purchaseDate}
@@ -260,9 +269,18 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[12px] font-medium text-ios-secondary mb-1">
-                Sold Date
-              </label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-ios-secondary">
+                  Sold Date
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setSoldDate(new Date().toISOString().slice(0, 10))}
+                  className="text-[11px] font-semibold text-ios-blue hover:underline leading-none"
+                >
+                  Today
+                </button>
+              </div>
               <input
                 type="date"
                 value={soldDate}
