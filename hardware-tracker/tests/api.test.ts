@@ -1,0 +1,164 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import request from 'supertest';
+import { createDatabase } from '../server/src/db/database.js';
+import { createApp } from '../server/src/app.js';
+
+describe('Hardware Tracker API', () => {
+  let app: ReturnType<typeof createApp>;
+
+  beforeEach(() => {
+    const db = createDatabase(':memory:');
+    app = createApp(db);
+  });
+
+  it('returns health status and seeded default options', async () => {
+    const healthRes = await request(app).get('/api/health');
+    expect(healthRes.status).toBe(200);
+    expect(healthRes.body.status).toBe('ok');
+
+    const optsRes = await request(app).get('/api/options?scope=wishlist_role');
+    expect(optsRes.status).toBe(200);
+    expect(optsRes.body.some((o: { label: string }) => o.label === 'Core Switch')).toBe(true);
+  });
+
+  it('creates a node and its components with custom category', async () => {
+    const nodeRes = await request(app)
+      .post('/api/nodes')
+      .send({
+        name: 'Lenovo P330 Tiny',
+        node_role: 'OPNsense Router',
+        node_type: 'Router / Firewall',
+        status: 'Active',
+        ip_address: '10.0.10.1',
+        os: 'OPNsense 24.7',
+        custom_fields: [{ key: 'Idle Power', value: '14W' }],
+      });
+    expect(nodeRes.status).toBe(201);
+    expect(nodeRes.body.node_role).toBe('OPNsense Router');
+    const nodeId = nodeRes.body.id;
+
+    const compRes = await request(app)
+      .post(`/api/nodes/${nodeId}/components`)
+      .send({
+        category: 'CPU',
+        model_spec: 'Intel Core i5-8500T',
+        summary: '6 cores / 6 threads',
+        quantity: 1,
+      });
+    expect(compRes.status).toBe(201);
+
+    const listRes = await request(app).get('/api/nodes');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body).toHaveLength(1);
+    expect(listRes.body[0].node_role).toBe('OPNsense Router');
+    expect(listRes.body[0].components).toHaveLength(1);
+    expect(listRes.body[0].components[0].summary).toBe('6 cores / 6 threads');
+
+    const updRes = await request(app)
+      .put(`/api/nodes/${nodeId}`)
+      .send({ node_role: 'Core OPNsense Firewall' });
+    expect(updRes.status).toBe(200);
+    expect(updRes.body.node_role).toBe('Core OPNsense Firewall');
+  });
+
+  it('reorders hardware nodes and persists sort_order', async () => {
+    const n1 = await request(app).post('/api/nodes').send({ name: 'Node A' });
+    const n2 = await request(app).post('/api/nodes').send({ name: 'Node B' });
+    expect(n1.status).toBe(201);
+    expect(n2.status).toBe(201);
+
+    const reorderRes = await request(app)
+      .post('/api/nodes/reorder')
+      .send({ orderedIds: [n2.body.id, n1.body.id] });
+    expect(reorderRes.status).toBe(200);
+
+    const listRes = await request(app).get('/api/nodes');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.map((n: { name: string }) => n.name)).toEqual(['Node B', 'Node A']);
+  });
+
+  it('supports custom options creation and custom field definitions', async () => {
+    const optRes = await request(app)
+      .post('/api/options')
+      .send({ scope: 'wishlist_role', label: 'Zigbee Hub', color: '#FF9500' });
+    expect(optRes.status).toBe(201);
+    expect(optRes.body.label).toBe('Zigbee Hub');
+
+    const defRes = await request(app)
+      .post('/api/field-defs')
+      .send({ entity_type: 'node', field_name: 'TDP', field_type: 'number', unit: 'W' });
+    expect(defRes.status).toBe(201);
+    expect(defRes.body.field_name).toBe('TDP');
+  });
+
+  it('creates a drive, imports SMART data, and auto-fills metadata', async () => {
+    const driveRes = await request(app)
+      .post('/api/drives')
+      .send({ name: 'Boot NVMe', drive_type: 'NVMe SSD', interface: 'NVMe PCIe' });
+    expect(driveRes.status).toBe(201);
+    const driveId = driveRes.body.id;
+
+    const smartPayload = JSON.stringify({
+      model_name: 'Samsung SSD 980 1TB',
+      serial_number: 'S649NX0T999999',
+      user_capacity: { bytes: 1000000000000 },
+      smart_status: { passed: true },
+      temperature: { current: 37 },
+      power_on_time: { hours: 1500 },
+    });
+
+    const smartRes = await request(app)
+      .post(`/api/drives/${driveId}/smart`)
+      .send({ rawPayload: smartPayload, autoFill: true });
+    expect(smartRes.status).toBe(201);
+    expect(smartRes.body.health_status).toBe('PASSED');
+    expect(smartRes.body.temperature_c).toBe(37);
+
+    const drivesList = await request(app).get('/api/drives');
+    expect(drivesList.body[0].model).toBe('Samsung SSD 980 1TB');
+    expect(drivesList.body[0].serial_number).toBe('S649NX0T999999');
+    expect(drivesList.body[0].latest_smart.health_status).toBe('PASSED');
+  });
+
+  it('converts wishlist item to purchase history transaction', async () => {
+    const wishRes = await request(app)
+      .post('/api/wishlist')
+      .send({
+        name: 'Sonoff Zigbee 3.0 Dongle',
+        role: 'Zigbee Hub',
+        brand: 'Sonoff',
+        model: 'ZBDongle-P',
+        estimated_cost: 35,
+        priority: 'High',
+      });
+    expect(wishRes.status).toBe(201);
+
+    const buyRes = await request(app)
+      .post(`/api/wishlist/${wishRes.body.id}/purchase`)
+      .send({ actual_cost: 32, vendor: 'AliExpress' });
+    expect(buyRes.status).toBe(201);
+    expect(buyRes.body.wishlist_item.status).toBe('Purchased');
+    expect(buyRes.body.transaction.cost).toBe(32);
+
+    const txRes = await request(app).get('/api/transactions');
+    expect(txRes.body).toHaveLength(1);
+    expect(txRes.body[0].vendor).toBe('AliExpress');
+  });
+
+  it('exports and imports full backup JSON', async () => {
+    await request(app).post('/api/seed');
+    const expRes = await request(app).get('/api/export');
+    expect(expRes.status).toBe(200);
+    expect(expRes.body.nodes.length).toBeGreaterThan(0);
+
+    await request(app).post('/api/reset');
+    const afterReset = await request(app).get('/api/nodes');
+    expect(afterReset.body).toHaveLength(0);
+
+    const impRes = await request(app).post('/api/import').send(expRes.body);
+    expect(impRes.status).toBe(200);
+
+    const afterImport = await request(app).get('/api/nodes');
+    expect(afterImport.body.length).toBe(expRes.body.nodes.length);
+  });
+});

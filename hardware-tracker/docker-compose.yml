@@ -1,0 +1,19 @@
+services:
+  app:
+    image: ${HARDWARE_TRACKER_IMAGE:-ghcr.io/gunnhil25/hardware-tracker:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hardware-tracker
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3080}:3000"
+    volumes:
+      - hardware_tracker_data:/app/data
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DB_PATH=/app/data/hardware-tracker.db
+
+volumes:
+  hardware_tracker_data:
