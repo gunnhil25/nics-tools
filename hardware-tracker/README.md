@@ -17,8 +17,8 @@ An Apple iOS / iPadOS-inspired homelab hardware inventory, storage & SMART healt
 ## Quick Deploy (Proxmox LXC / Docker Host)
 
 ```bash
-git clone https://github.com/gunnhil25/hardware-tracker.git
-cd hardware-tracker
+git clone https://github.com/gunnhil25/nics-tools.git
+cd nics-tools/hardware-tracker
 docker compose pull
 docker compose up -d
 ```

@@ -1,6 +1,6 @@
 services:
   app:
-    image: ${HARDWARE_TRACKER_IMAGE:-ghcr.io/gunnhil25/hardware-tracker:latest}
+    image: ${HARDWARE_TRACKER_IMAGE:-ghcr.io/gunnhil25/nics-tools/hardware-tracker:latest}
     build:
       context: .
       dockerfile: Dockerfile
