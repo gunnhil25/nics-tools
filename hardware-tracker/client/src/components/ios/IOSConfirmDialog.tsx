@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 
 interface IOSConfirmDialogProps {
   open: boolean;
@@ -21,7 +22,7 @@ export const IOSConfirmDialog: React.FC<IOSConfirmDialogProps> = ({
 }) => {
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
       <div className="animate-ios-fade fixed inset-0 bg-black/45 backdrop-blur-sm" onClick={onCancel} />
       <div className="animate-ios-sheet relative z-10 w-full max-w-[300px] overflow-hidden rounded-[18px] bg-ios-glass-strong shadow-ios-lg border border-ios-separator backdrop-blur-2xl text-center">
@@ -48,6 +49,7 @@ export const IOSConfirmDialog: React.FC<IOSConfirmDialogProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

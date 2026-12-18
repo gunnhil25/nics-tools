@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 interface IOSSheetProps {
   open: boolean;
@@ -36,17 +37,17 @@ export const IOSSheet: React.FC<IOSSheetProps> = ({
 
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       {/* Blurred backdrop */}
       <div
-        className="animate-ios-fade fixed inset-0 bg-black/40 backdrop-blur-sm"
+        className="animate-ios-fade fixed inset-0 bg-black/45 backdrop-blur-sm"
         onClick={onClose}
       />
 
       {/* Sheet container */}
       <div
-        className={`animate-ios-sheet relative z-10 flex max-h-[92vh] w-full ${maxWidth} flex-col overflow-hidden rounded-t-[24px] sm:rounded-[24px] bg-ios-bg shadow-ios-lg border border-ios-separator`}
+        className={`animate-ios-sheet relative z-10 flex max-h-[90vh] w-full ${maxWidth} flex-col overflow-hidden rounded-[24px] bg-ios-bg shadow-ios-lg border border-ios-separator`}
       >
         {/* iOS grabber on mobile */}
         <div className="flex justify-center pt-2 pb-1 sm:hidden bg-ios-surface">
@@ -87,6 +88,7 @@ export const IOSSheet: React.FC<IOSSheetProps> = ({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
