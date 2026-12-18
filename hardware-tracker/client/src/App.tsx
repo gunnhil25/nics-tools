@@ -16,6 +16,7 @@ import { SettingsPage } from './pages/SettingsPage';
 const AppShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<PageTab>('dashboard');
   const [counts, setCounts] = useState<Partial<Record<PageTab, number>>>({});
+  const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(null);
 
   const refreshCounts = useCallback(async () => {
     try {
@@ -43,8 +44,23 @@ const AppShell: React.FC = () => {
         {activeTab === 'dashboard' && (
           <DashboardPage onNavigate={setActiveTab} onDataChanged={refreshCounts} />
         )}
-        {activeTab === 'hardware' && <HardwarePage onDataChanged={refreshCounts} />}
-        {activeTab === 'history' && <HistoryPage onDataChanged={refreshCounts} />}
+        {activeTab === 'hardware' && (
+          <HardwarePage
+            onDataChanged={refreshCounts}
+            highlightedNodeId={highlightedNodeId}
+            onClearHighlight={() => setHighlightedNodeId(null)}
+            onOpenHistory={() => setActiveTab('history')}
+          />
+        )}
+        {activeTab === 'history' && (
+          <HistoryPage
+            onDataChanged={refreshCounts}
+            onJumpToNode={(nodeId) => {
+              setHighlightedNodeId(nodeId);
+              setActiveTab('hardware');
+            }}
+          />
+        )}
         {activeTab === 'drives' && <DrivesPage onDataChanged={refreshCounts} />}
         {activeTab === 'wishlist' && <WishlistPage onDataChanged={refreshCounts} />}
         {activeTab === 'settings' && <SettingsPage onDataChanged={refreshCounts} />}

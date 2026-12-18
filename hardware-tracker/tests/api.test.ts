@@ -161,4 +161,50 @@ describe('Hardware Tracker API', () => {
     const afterImport = await request(app).get('/api/nodes');
     expect(afterImport.body.length).toBe(expRes.body.nodes.length);
   });
+
+  it('supports bi-directional linking between transactions and active hardware nodes/components', async () => {
+    const nodeRes = await request(app)
+      .post('/api/nodes')
+      .send({ name: 'Windows 11 Workstation', node_type: 'Workstation' });
+    const nodeId = nodeRes.body.id;
+
+    const compRes = await request(app)
+      .post(`/api/nodes/${nodeId}/components`)
+      .send({ category: 'CPU', model_spec: 'AMD Ryzen 5 5600X', summary: '6C / 12T' });
+    const compId = compRes.body.id;
+
+    // 1. Link from Purchase History side
+    const txRes = await request(app)
+      .post('/api/transactions')
+      .send({
+        item_name: 'AMD Ryzen 5 5600X CPU',
+        category: 'CPU',
+        cost: 210,
+        quantity: 1,
+        linked_node_id: nodeId,
+        linked_component_id: compId,
+      });
+    expect(txRes.status).toBe(201);
+    expect(txRes.body.linked_node_name).toBe('Windows 11 Workstation');
+    expect(txRes.body.linked_component_category).toBe('CPU');
+
+    const nodesRes = await request(app).get('/api/nodes');
+    expect(nodesRes.body[0].total_linked_cost).toBe(210);
+    expect(nodesRes.body[0].components[0].linked_transactions).toHaveLength(1);
+
+    // 2. Unlink from Active Hardware component side
+    const unlinkRes = await request(app)
+      .put(`/api/components/${compId}`)
+      .send({ linked_transaction_id: null });
+    expect(unlinkRes.status).toBe(200);
+    expect(unlinkRes.body.linked_transactions).toHaveLength(0);
+
+    // 3. Re-link from Active Hardware component side
+    const relinkRes = await request(app)
+      .put(`/api/components/${compId}`)
+      .send({ linked_transaction_id: txRes.body.id });
+    expect(relinkRes.status).toBe(200);
+    expect(relinkRes.body.linked_transactions).toHaveLength(1);
+    expect(relinkRes.body.linked_transactions[0].item_name).toBe('AMD Ryzen 5 5600X CPU');
+  });
 });

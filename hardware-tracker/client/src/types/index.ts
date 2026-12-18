@@ -24,6 +24,17 @@ export interface CustomFieldDef {
   created_at: string;
 }
 
+export interface LinkedTransactionSummary {
+  id: string;
+  item_name: string;
+  cost: number;
+  quantity: number;
+  sold_price: number | null;
+  purchase_date: string;
+  vendor: string;
+  status: string;
+}
+
 export interface NodeComponent {
   id: string;
   node_id: string;
@@ -32,6 +43,7 @@ export interface NodeComponent {
   summary: string;
   quantity: number;
   custom_fields: CustomFieldItem[];
+  linked_transactions?: LinkedTransactionSummary[];
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -48,6 +60,8 @@ export interface HardwareNode {
   os: string;
   notes: string;
   custom_fields: CustomFieldItem[];
+  linked_transactions?: LinkedTransactionSummary[];
+  total_linked_cost?: number;
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -66,6 +80,11 @@ export interface Transaction {
   vendor: string;
   status: string;
   description: string;
+  linked_node_id: string | null;
+  linked_component_id: string | null;
+  linked_node_name?: string | null;
+  linked_component_category?: string | null;
+  linked_component_spec?: string | null;
   custom_fields: CustomFieldItem[];
   created_at: string;
   updated_at: string;

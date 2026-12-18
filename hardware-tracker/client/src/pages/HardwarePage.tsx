@@ -12,9 +12,10 @@ import {
   Network,
   Monitor,
   GripVertical,
+  Receipt,
 } from 'lucide-react';
 import { api } from '../api/client';
-import type { HardwareNode, NodeComponent } from '../types';
+import type { HardwareNode, NodeComponent, Transaction } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { useToast } from '../contexts/ToastContext';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -26,10 +27,19 @@ import { ComponentFormSheet } from '../components/hardware/ComponentFormSheet';
 
 interface HardwarePageProps {
   onDataChanged: () => void;
+  highlightedNodeId?: string | null;
+  onClearHighlight?: () => void;
+  onOpenHistory?: () => void;
 }
 
-export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => {
+export const HardwarePage: React.FC<HardwarePageProps> = ({
+  onDataChanged,
+  highlightedNodeId,
+  onClearHighlight,
+  onOpenHistory,
+}) => {
   const [nodes, setNodes] = useState<HardwareNode[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('All');
@@ -52,15 +62,16 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
   const [confirmDeleteNode, setConfirmDeleteNode] = useState<HardwareNode | null>(null);
   const [confirmDeleteComp, setConfirmDeleteComp] = useState<NodeComponent | null>(null);
 
-  const { getOptionsForScope, getOptionColor, settings } = useSettings();
+  const { getOptionsForScope, getOptionColor, settings, formatCurrency } = useSettings();
   const { showToast } = useToast();
   const compact = settings.compact_tables === 'true';
 
   const loadNodes = async () => {
     setLoading(true);
     try {
-      const data = await api.getNodes();
+      const [data, txList] = await Promise.all([api.getNodes(), api.getTransactions()]);
       setNodes(data);
+      setTransactions(txList);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load nodes', 'error');
     } finally {
@@ -71,6 +82,18 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
   useEffect(() => {
     loadNodes();
   }, []);
+
+  useEffect(() => {
+    if (!highlightedNodeId || loading) return;
+    const el = document.getElementById(`node-card-${highlightedNodeId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    const timer = setTimeout(() => {
+      onClearHighlight?.();
+    }, 2400);
+    return () => clearTimeout(timer);
+  }, [highlightedNodeId, loading, onClearHighlight]);
 
   const nodeTypes = getOptionsForScope('node_type');
   const nodeStatuses = getOptionsForScope('node_status');
@@ -123,25 +146,32 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
     onDataChanged();
   };
 
-  const handleSaveComponent = async (payload: Partial<NodeComponent>) => {
+  const handleSaveComponent = async (
+    payload: Partial<NodeComponent> & { linked_transaction_id?: string | null }
+  ) => {
     if (!compSheetNode) return;
     if (editingComp) {
-      const updated = await api.updateComponent(editingComp.id, payload);
-      setNodes((prev) =>
-        prev.map((n) =>
-          n.id === compSheetNode.id
-            ? { ...n, components: n.components.map((c) => (c.id === updated.id ? updated : c)) }
-            : n
-        )
-      );
+      await api.updateComponent(editingComp.id, payload);
       showToast('Component updated');
     } else {
-      const created = await api.createComponent(compSheetNode.id, payload);
-      setNodes((prev) =>
-        prev.map((n) => (n.id === compSheetNode.id ? { ...n, components: [...n.components, created] } : n))
-      );
+      await api.createComponent(compSheetNode.id, payload);
       showToast('Component added');
     }
+    await loadNodes();
+    onDataChanged();
+  };
+
+  const handleLinkNodeTransaction = async (txId: string, nodeId: string | null) => {
+    await api.updateTransaction(txId, {
+      linked_node_id: nodeId,
+      linked_component_id: null,
+    });
+    await loadNodes();
+    if (editingNode) {
+      const refreshed = (await api.getNodes()).find((n) => n.id === editingNode.id) ?? null;
+      setEditingNode(refreshed);
+    }
+    showToast(nodeId ? 'Purchase linked to node' : 'Purchase unlinked');
     onDataChanged();
   };
 
@@ -322,10 +352,12 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
 
               const isDragging = draggingNodeId === node.id;
               const isDragOver = dragOverNodeId === node.id && draggingNodeId !== node.id;
+              const isHighlighted = highlightedNodeId === node.id;
 
               return (
                 <div
                   key={node.id}
+                  id={`node-card-${node.id}`}
                   draggable={dragReadyId === node.id}
                   onDragStart={(e) => {
                     setDraggingNodeId(node.id);
@@ -348,9 +380,13 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
                     setDraggingNodeId(null);
                     setDragOverNodeId(null);
                   }}
-                  className={`ios-card overflow-hidden transition-all duration-150 ${
+                  className={`ios-card overflow-hidden transition-all duration-200 ${
                     isDragging ? 'opacity-50 scale-[0.99]' : ''
-                  } ${isDragOver ? 'ring-2 ring-ios-blue ring-offset-2 ring-offset-ios-bg' : ''}`}
+                  } ${
+                    isDragOver || isHighlighted
+                      ? 'ring-2 ring-ios-blue ring-offset-2 ring-offset-ios-bg'
+                      : ''
+                  }`}
                 >
                   {/* Node Card Header */}
                   <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-ios-separator bg-ios-surface">
@@ -389,6 +425,15 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
                             color={getOptionColor('node_status', node.status)}
                             dot
                           />
+                          {(node.total_linked_cost ?? 0) > 0 && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-ios-green/15 px-2.5 py-0.5 text-[12px] font-semibold tabular-nums text-ios-green"
+                              title="Total cost of linked purchases"
+                            >
+                              <Receipt className="h-3 w-3" />
+                              {formatCurrency(node.total_linked_cost)}
+                            </span>
+                          )}
                         </div>
 
                         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ios-secondary">
@@ -512,13 +557,26 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
                                 )}
                               </td>
                               <td className={`${compact ? 'py-2' : 'py-3'} px-3 align-middle`}>
-                                {comp.summary ? (
-                                  <span className="inline-flex items-center rounded-[8px] bg-ios-blue/10 px-2.5 py-1 text-[13px] font-semibold text-ios-blue tabular-nums">
-                                    {comp.summary}
-                                  </span>
-                                ) : (
-                                  <span className="text-ios-tertiary text-[13px]">—</span>
-                                )}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {comp.summary ? (
+                                    <span className="inline-flex items-center rounded-[8px] bg-ios-blue/10 px-2.5 py-1 text-[13px] font-semibold text-ios-blue tabular-nums">
+                                      {comp.summary}
+                                    </span>
+                                  ) : (
+                                    <span className="text-ios-tertiary text-[13px]">—</span>
+                                  )}
+                                  {comp.linked_transactions?.map((tx) => (
+                                    <button
+                                      key={tx.id}
+                                      type="button"
+                                      onClick={() => onOpenHistory?.()}
+                                      title={`${tx.item_name} · ${tx.purchase_date || 'No date'}`}
+                                      className="inline-flex items-center gap-1 rounded-[8px] bg-ios-green/15 px-2 py-1 text-[12px] font-semibold tabular-nums text-ios-green hover:bg-ios-green/25 ios-press"
+                                    >
+                                      {formatCurrency(tx.cost * tx.quantity)}
+                                    </button>
+                                  ))}
+                                </div>
                               </td>
                               <td className={`${compact ? 'py-2' : 'py-3'} pl-3 pr-5 align-middle text-right`}>
                                 <div className="inline-flex items-center gap-0.5 opacity-70 group-hover:opacity-100">
@@ -640,6 +698,8 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
       <NodeFormSheet
         open={nodeSheetOpen}
         initialNode={editingNode}
+        transactions={transactions}
+        onLinkTransaction={handleLinkNodeTransaction}
         onClose={() => setNodeSheetOpen(false)}
         onSave={handleSaveNode}
       />
@@ -648,6 +708,7 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({ onDataChanged }) => 
         open={!!compSheetNode}
         nodeName={compSheetNode?.name ?? ''}
         initialComponent={editingComp}
+        transactions={transactions}
         onClose={() => {
           setCompSheetNode(null);
           setEditingComp(null);

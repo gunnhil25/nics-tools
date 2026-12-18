@@ -15,10 +15,25 @@ interface TransactionRow {
   vendor: string;
   status: string;
   description: string;
+  linked_node_id: string | null;
+  linked_component_id: string | null;
+  linked_node_name?: string | null;
+  linked_component_category?: string | null;
+  linked_component_spec?: string | null;
   custom_fields: string;
   created_at: string;
   updated_at: string;
 }
+
+const SELECT_TX_JOINED = `
+  SELECT t.*,
+    n.name as linked_node_name,
+    c.category as linked_component_category,
+    c.model_spec as linked_component_spec
+  FROM transactions t
+  LEFT JOIN nodes n ON t.linked_node_id = n.id
+  LEFT JOIN node_components c ON t.linked_component_id = c.id
+`;
 
 function formatTx(row: TransactionRow) {
   return {
@@ -32,7 +47,7 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
 
   router.get('/', (_req, res) => {
     const rows = db
-      .prepare('SELECT * FROM transactions ORDER BY purchase_date DESC, created_at DESC')
+      .prepare(`${SELECT_TX_JOINED} ORDER BY t.purchase_date DESC, t.created_at DESC`)
       .all() as unknown as TransactionRow[];
     res.json(rows.map(formatTx));
   });
@@ -49,6 +64,8 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
       vendor,
       status,
       description,
+      linked_node_id,
+      linked_component_id,
       custom_fields,
     } = req.body ?? {};
 
@@ -67,11 +84,17 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
         ? 'Sold'
         : 'Owned';
 
+    const nodeId = typeof linked_node_id === 'string' && linked_node_id.trim() ? linked_node_id.trim() : null;
+    const compId =
+      nodeId && typeof linked_component_id === 'string' && linked_component_id.trim()
+        ? linked_component_id.trim()
+        : null;
+
     db.prepare(`
       INSERT INTO transactions (
         id, item_name, category, quantity, cost, sold_price, purchase_date, sold_date,
-        vendor, status, description, custom_fields, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        vendor, status, description, linked_node_id, linked_component_id, custom_fields, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       item_name.trim(),
@@ -84,12 +107,14 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
       typeof vendor === 'string' ? vendor.trim() : '',
       derivedStatus,
       typeof description === 'string' ? description.trim() : '',
+      nodeId,
+      compId,
       JSON.stringify(Array.isArray(custom_fields) ? custom_fields : []),
       now,
       now
     );
 
-    const created = db.prepare('SELECT * FROM transactions WHERE id = ?').get(id) as unknown as TransactionRow;
+    const created = db.prepare(`${SELECT_TX_JOINED} WHERE t.id = ?`).get(id) as unknown as TransactionRow;
     res.status(201).json(formatTx(created));
   });
 
@@ -113,6 +138,8 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
       vendor,
       status,
       description,
+      linked_node_id,
+      linked_component_id,
       custom_fields,
     } = req.body ?? {};
     const now = new Date().toISOString();
@@ -124,10 +151,27 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
         ? null
         : Number(sold_price);
 
+    const nextNodeId =
+      linked_node_id === undefined
+        ? existing.linked_node_id
+        : typeof linked_node_id === 'string' && linked_node_id.trim()
+        ? linked_node_id.trim()
+        : null;
+
+    const nextCompId =
+      !nextNodeId
+        ? null
+        : linked_component_id === undefined
+        ? existing.linked_component_id
+        : typeof linked_component_id === 'string' && linked_component_id.trim()
+        ? linked_component_id.trim()
+        : null;
+
     db.prepare(`
       UPDATE transactions
       SET item_name = ?, category = ?, quantity = ?, cost = ?, sold_price = ?, purchase_date = ?,
-          sold_date = ?, vendor = ?, status = ?, description = ?, custom_fields = ?, updated_at = ?
+          sold_date = ?, vendor = ?, status = ?, description = ?, linked_node_id = ?, linked_component_id = ?,
+          custom_fields = ?, updated_at = ?
       WHERE id = ?
     `).run(
       typeof item_name === 'string' && item_name.trim() ? item_name.trim() : existing.item_name,
@@ -140,12 +184,14 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
       typeof vendor === 'string' ? vendor.trim() : existing.vendor,
       typeof status === 'string' && status.trim() ? status.trim() : existing.status,
       typeof description === 'string' ? description.trim() : existing.description,
+      nextNodeId,
+      nextCompId,
       Array.isArray(custom_fields) ? JSON.stringify(custom_fields) : existing.custom_fields,
       now,
       req.params.id
     );
 
-    const updated = db.prepare('SELECT * FROM transactions WHERE id = ?').get(req.params.id) as unknown as TransactionRow;
+    const updated = db.prepare(`${SELECT_TX_JOINED} WHERE t.id = ?`).get(req.params.id) as unknown as TransactionRow;
     res.json(formatTx(updated));
   });
 

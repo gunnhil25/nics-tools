@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Edit3, Plus, Receipt, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Edit3, Link2, Plus, Receipt, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
-import type { Transaction } from '../types';
+import type { HardwareNode, Transaction } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { useToast } from '../contexts/ToastContext';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -21,10 +21,12 @@ type SortKey =
 
 interface HistoryPageProps {
   onDataChanged: () => void;
+  onJumpToNode?: (nodeId: string) => void;
 }
 
-export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged }) => {
+export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpToNode }) => {
   const [items, setItems] = useState<Transaction[]>([]);
+  const [nodes, setNodes] = useState<HardwareNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -43,8 +45,9 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged }) => {
   const load = async () => {
     setLoading(true);
     try {
-      const data = await api.getTransactions();
+      const [data, nodeList] = await Promise.all([api.getTransactions(), api.getNodes()]);
       setItems(data);
+      setNodes(nodeList);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load history', 'error');
     } finally {
@@ -297,6 +300,20 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged }) => {
                           {tx.vendor && (
                             <div className="text-[11px] text-ios-tertiary mt-0.5">{tx.vendor}</div>
                           )}
+                          {tx.linked_node_id && tx.linked_node_name && (
+                            <button
+                              type="button"
+                              onClick={() => onJumpToNode?.(tx.linked_node_id!)}
+                              className="mt-1 inline-flex items-center gap-1 rounded-full bg-ios-blue/10 px-2.5 py-0.5 text-[11px] font-medium text-ios-blue hover:bg-ios-blue/15 ios-press"
+                              title="Jump to linked hardware node"
+                            >
+                              <Link2 className="h-3 w-3 shrink-0" />
+                              <span>
+                                {tx.linked_node_name}
+                                {tx.linked_component_category ? ` · ${tx.linked_component_category}` : ''}
+                              </span>
+                            </button>
+                          )}
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} px-3`}>
                           <IOSBadge
@@ -362,6 +379,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged }) => {
       <TransactionFormSheet
         open={sheetOpen}
         initialTx={editing}
+        nodes={nodes}
         onClose={() => setSheetOpen(false)}
         onSave={handleSave}
       />

@@ -217,6 +217,8 @@ export function initializeSchema(db: DatabaseSync): void {
       vendor TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'Owned',
       description TEXT NOT NULL DEFAULT '',
+      linked_node_id TEXT REFERENCES nodes(id) ON DELETE SET NULL,
+      linked_component_id TEXT REFERENCES node_components(id) ON DELETE SET NULL,
       custom_fields TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -282,6 +284,14 @@ export function initializeSchema(db: DatabaseSync): void {
   const nodeCols = db.prepare('PRAGMA table_info(nodes)').all() as Array<{ name: string }>;
   if (!nodeCols.some((c) => c.name === 'node_role')) {
     db.exec("ALTER TABLE nodes ADD COLUMN node_role TEXT NOT NULL DEFAULT ''");
+  }
+
+  const txCols = db.prepare('PRAGMA table_info(transactions)').all() as Array<{ name: string }>;
+  if (!txCols.some((c) => c.name === 'linked_node_id')) {
+    db.exec('ALTER TABLE transactions ADD COLUMN linked_node_id TEXT REFERENCES nodes(id) ON DELETE SET NULL');
+  }
+  if (!txCols.some((c) => c.name === 'linked_component_id')) {
+    db.exec('ALTER TABLE transactions ADD COLUMN linked_component_id TEXT REFERENCES node_components(id) ON DELETE SET NULL');
   }
 }
 
