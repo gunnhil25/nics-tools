@@ -156,7 +156,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({ onDataChanged }) => 
         }}
       />
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-5 space-y-5">
+      <div className="mx-auto max-w-[1680px] px-4 sm:px-8 pt-5 space-y-5">
         {/* Summary Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="ios-card p-4">
@@ -246,8 +246,8 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({ onDataChanged }) => 
 
         {/* Wishlist Cards Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[1, 2, 3, 4].map((i) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="ios-card h-40 animate-pulse bg-ios-surface" />
             ))}
           </div>
@@ -273,7 +273,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({ onDataChanged }) => 
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filtered.map((item) => {
               const isPurchased = item.status === 'Purchased';
               return (

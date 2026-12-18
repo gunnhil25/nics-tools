@@ -210,7 +210,7 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged, onOpenHis
         }}
       />
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-5 space-y-5">
+      <div className="mx-auto max-w-[1680px] px-4 sm:px-8 pt-5 space-y-5">
         {/* Summary Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="ios-card p-4">
@@ -312,18 +312,18 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged, onOpenHis
         ) : (
           <div className="ios-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[1180px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-ios-separator bg-ios-fill/30">
-                    <th className="py-3 pl-5 pr-3">{renderSort('Drive / Model', 'name')}</th>
-                    <th className="py-3 px-3">{renderSort('Type', 'drive_type')}</th>
-                    <th className="py-3 px-3 text-right">{renderSort('Size', 'capacity_gb', true)}</th>
-                    <th className="py-3 px-3">Assigned To</th>
-                    <th className="py-3 px-3">{renderSort('SMART', 'health')}</th>
-                    <th className="py-3 px-3 text-right">{renderSort('Temp', 'temp', true)}</th>
-                    <th className="py-3 px-3 text-right">{renderSort('Hours', 'poh', true)}</th>
-                    <th className="py-3 px-3">{renderSort('Status', 'status')}</th>
-                    <th className="py-3 pl-3 pr-5 text-right text-[11px] font-semibold uppercase tracking-wider text-ios-secondary">
+                    <th className="py-3 pl-5 pr-3 min-w-[260px]">{renderSort('Drive / Model', 'name')}</th>
+                    <th className="py-3 px-3 min-w-[130px] whitespace-nowrap">{renderSort('Type', 'drive_type')}</th>
+                    <th className="py-3 px-3 min-w-[90px] text-right whitespace-nowrap">{renderSort('Size', 'capacity_gb', true)}</th>
+                    <th className="py-3 px-3 min-w-[150px] whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-ios-secondary">Assigned To</th>
+                    <th className="py-3 px-3 min-w-[110px] whitespace-nowrap">{renderSort('SMART', 'health')}</th>
+                    <th className="py-3 px-3 min-w-[75px] text-right whitespace-nowrap">{renderSort('Temp', 'temp', true)}</th>
+                    <th className="py-3 px-3 min-w-[95px] text-right whitespace-nowrap">{renderSort('Hours', 'poh', true)}</th>
+                    <th className="py-3 px-3 min-w-[110px] whitespace-nowrap">{renderSort('Status', 'status')}</th>
+                    <th className="py-3 pl-3 pr-5 min-w-[175px] text-right whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-ios-secondary">
                       Actions
                     </th>
                   </tr>
@@ -334,7 +334,7 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged, onOpenHis
                     const health = smart?.health_status ?? 'UNKNOWN';
                     return (
                       <tr key={d.id} className="group hover:bg-ios-fill/35 transition-colors">
-                        <td className={`${compact ? 'py-2' : 'py-3'} pl-5 pr-3 max-w-xs`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} pl-5 pr-3 min-w-[260px] max-w-[420px]`}>
                           <div className="text-[14px] font-semibold text-ios-label">{d.name}</div>
                           {d.model && <div className="text-[12px] text-ios-secondary">{d.model}</div>}
                           {d.description && (
@@ -353,17 +353,17 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged, onOpenHis
                             </button>
                           )}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 whitespace-nowrap`}>
                           <IOSBadge label={d.drive_type} color={getOptionColor('drive_type', d.drive_type)} />
                           <div className="text-[11px] text-ios-secondary mt-0.5">{d.interface}</div>
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-right text-[14px] font-semibold tabular-nums text-ios-label whitespace-nowrap`}>
                           {formatCapacity(d.capacity_gb, d.capacity_label)}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-[13px] text-ios-label`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-[13px] text-ios-label whitespace-nowrap`}>
                           {d.assigned_node_name || <span className="text-ios-secondary">Unassigned</span>}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 whitespace-nowrap`}>
                           {smart ? (
                             <button
                               type="button"
@@ -390,10 +390,10 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged, onOpenHis
                             ? `${smart.power_on_hours.toLocaleString()}h`
                             : '—'}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 whitespace-nowrap`}>
                           <IOSBadge label={d.status} color={getOptionColor('drive_status', d.status)} dot />
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} pl-3 pr-5 text-right`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} pl-3 pr-5 text-right whitespace-nowrap`}>
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"

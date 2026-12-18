@@ -148,9 +148,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onDataChanged }) => 
       <PageHeader
         title="Settings"
         subtitle="Customize appearance, categories, reusable custom variables, and backups."
+        maxWidthClass="max-w-5xl"
       />
 
-      <div className="mx-auto max-w-4xl px-4 sm:px-8 pt-6 space-y-7">
+      <div className="mx-auto max-w-5xl px-4 sm:px-8 pt-6 space-y-7">
         {/* Appearance & Preferences */}
         <section className="space-y-2">
           <h2 className="px-2 text-[12px] font-semibold uppercase tracking-wider text-ios-secondary">

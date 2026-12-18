@@ -84,7 +84,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onData
         subtitle="Your homelab hardware, storage health, spend, and upgrade roadmap at a glance."
       />
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-6 space-y-6">
+      <div className="mx-auto max-w-[1680px] px-4 sm:px-8 pt-6 space-y-6">
         {loading && !data ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (

@@ -267,7 +267,7 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
         }}
       />
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-5 space-y-5">
+      <div className="mx-auto max-w-[1680px] px-4 sm:px-8 pt-5 space-y-5">
         {/* Filter Pills */}
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -514,13 +514,13 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
                   {/* Component Table */}
                   {!isCollapsed && (
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
+                      <table className="w-full min-w-[780px] text-left border-collapse">
                         <thead>
                           <tr className="border-b border-ios-separator text-[11px] font-semibold uppercase tracking-wider text-ios-secondary bg-ios-fill/25">
-                            <th className="py-2.5 pl-5 pr-3 w-44">Category</th>
-                            <th className="py-2.5 px-3">Model / Description</th>
-                            <th className="py-2.5 px-3 w-48">Summary</th>
-                            <th className="py-2.5 pl-3 pr-5 w-28 text-right">Actions</th>
+                            <th className="py-2.5 pl-5 pr-3 w-52 whitespace-nowrap">Category</th>
+                            <th className="py-2.5 px-3 min-w-[320px]">Model / Description</th>
+                            <th className="py-2.5 px-3 min-w-[200px]">Summary</th>
+                            <th className="py-2.5 pl-3 pr-5 w-32 text-right whitespace-nowrap">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-ios-separator">

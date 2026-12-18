@@ -22,7 +22,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   primaryActionLabel,
   onPrimaryAction,
   extraActions,
-  maxWidthClass = 'max-w-6xl',
+  maxWidthClass = 'max-w-[1680px]',
 }) => {
   return (
     <header className="sticky top-0 z-30 border-b border-ios-separator ios-glass px-4 sm:px-8 pt-5 pb-4">
