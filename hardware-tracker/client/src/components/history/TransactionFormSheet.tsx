@@ -47,7 +47,11 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
       setQuantity(initialTx.quantity || 1);
       setCost(String(initialTx.cost ?? ''));
       setCostMode('total');
-      setSoldPrice(initialTx.sold_price !== null && initialTx.sold_price !== undefined ? String(initialTx.sold_price) : '');
+      setSoldPrice(
+        initialTx.sold_price !== null && initialTx.sold_price !== undefined
+          ? String(initialTx.sold_price)
+          : ''
+      );
       setPurchaseDate(initialTx.purchase_date);
       setSoldDate(initialTx.sold_date);
       setVendor(initialTx.vendor);
@@ -127,9 +131,15 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
       onPrimary={handleSubmit}
       primaryDisabled={!itemName.trim()}
       primaryLoading={saving}
+      maxWidth="max-w-2xl"
     >
       <div className="space-y-4">
+        {/* Card 1: Item Details */}
         <div className="ios-card p-4 space-y-3.5">
+          <div className="text-[12px] font-semibold uppercase tracking-wider text-ios-secondary">
+            Item Details
+          </div>
+
           <div>
             <label className="block text-[12px] font-medium text-ios-secondary mb-1">
               Item Name *
@@ -158,7 +168,37 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+          <div>
+            <label className="block text-[12px] font-medium text-ios-secondary mb-1">
+              Short Description
+            </label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Condition, upgrade notes, or reason sold…"
+              className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[14px] text-ios-label placeholder:text-ios-tertiary focus:outline-none focus:ring-2 focus:ring-ios-blue resize-none"
+            />
+          </div>
+        </div>
+
+        {/* Card 2: Pricing & Dates */}
+        <div className="ios-card p-4 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-ios-secondary">
+              Pricing & Dates
+            </span>
+            <IOSSegmentedControl
+              value={costMode}
+              onChange={handleCostModeChange}
+              options={[
+                { value: 'total', label: 'Total Cost' },
+                { value: 'unit', label: 'Per Unit' },
+              ]}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-[12px] font-medium text-ios-secondary mb-1">
                 Quantity
@@ -172,20 +212,9 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
               />
             </div>
             <div>
-              <div className="flex items-center justify-between gap-1 mb-1">
-                <label className="block text-[12px] font-medium text-ios-secondary">
-                  {costMode === 'total' ? 'Total Cost' : 'Unit Cost'} ({settings.currency_symbol})
-                </label>
-                <IOSSegmentedControl
-                  value={costMode}
-                  onChange={handleCostModeChange}
-                  className="scale-90 origin-right"
-                  options={[
-                    { value: 'total', label: 'Total' },
-                    { value: 'unit', label: 'Per Unit' },
-                  ]}
-                />
-              </div>
+              <label className="block text-[12px] font-medium text-ios-secondary mb-1">
+                {costMode === 'total' ? 'Total Cost' : 'Unit Cost'} ({settings.currency_symbol})
+              </label>
               <input
                 type="number"
                 step="0.01"
@@ -194,13 +223,6 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
                 placeholder="0.00"
                 className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[15px] tabular-nums text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
               />
-              {quantity > 1 && Number(cost) > 0 && (
-                <div className="mt-1 text-[11px] text-ios-secondary tabular-nums">
-                  {costMode === 'total'
-                    ? `≈ ${formatCurrency(Number(cost) / quantity)} each`
-                    : `Total: ${formatCurrency(Number(cost) * quantity)}`}
-                </div>
-              )}
             </div>
             <div>
               <label className="block text-[12px] font-medium text-ios-secondary mb-1">
@@ -216,6 +238,14 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
               />
             </div>
           </div>
+
+          {quantity > 1 && Number(cost) > 0 && (
+            <div className="rounded-[10px] bg-ios-fill/55 px-3 py-1.5 text-[12px] text-ios-secondary tabular-nums">
+              {costMode === 'total'
+                ? `${quantity} items · ≈ ${formatCurrency(Number(cost) / quantity)} each`
+                : `${quantity} × ${formatCurrency(Number(cost))} = ${formatCurrency(Number(cost) * quantity)} total`}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -253,21 +283,9 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
               />
             </div>
           </div>
-
-          <div>
-            <label className="block text-[12px] font-medium text-ios-secondary mb-1">
-              Short Description
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Condition, upgrade notes, or reason sold…"
-              className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[14px] text-ios-label placeholder:text-ios-tertiary focus:outline-none focus:ring-2 focus:ring-ios-blue resize-none"
-            />
-          </div>
         </div>
 
+        {/* Card 3: Linked Active Hardware */}
         <div className="ios-card p-4 space-y-3">
           <div className="text-[12px] font-semibold uppercase tracking-wider text-ios-secondary">
             Linked Active Hardware
@@ -318,6 +336,7 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
           </div>
         </div>
 
+        {/* Card 4: Custom Variables */}
         <div className="ios-card p-4">
           <CustomFieldsEditor entityType="transaction" fields={customFields} onChange={setCustomFields} />
         </div>
