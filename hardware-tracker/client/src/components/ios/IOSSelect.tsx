@@ -125,7 +125,7 @@ export const IOSSelect: React.FC<IOSSelectProps> = ({
           <div
             ref={menuRef}
             style={menuStyle}
-            className="animate-ios-fade overflow-hidden rounded-[14px] border border-ios-separator bg-ios-elevated text-ios-label shadow-ios-lg"
+            className="animate-ios-pop ios-glass-strong overflow-hidden rounded-[14px] border border-ios-separator text-ios-label"
           >
             {showSearch && (
               <div className="border-b border-ios-separator p-2">

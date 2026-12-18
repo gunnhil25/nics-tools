@@ -41,7 +41,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               <button
                 type="button"
                 onClick={onPrimaryAction}
-                className="inline-flex items-center gap-1.5 rounded-full bg-ios-blue px-4 py-2 text-[14px] font-semibold text-white shadow-ios-sm hover:opacity-90 ios-press"
+                className="ios-btn-primary inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-ios-blue to-[#0066D6] px-4 py-2 text-[14px] font-semibold text-white"
               >
                 <Plus className="h-4 w-4 stroke-[2.5]" />
                 <span>{primaryActionLabel}</span>

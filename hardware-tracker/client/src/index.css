@@ -4,18 +4,19 @@
 
 :root {
   color-scheme: light;
-  --ios-bg: #F2F2F7;
-  --ios-surface: #FFFFFF;
-  --ios-surface-elevated: #FFFFFF;
-  --ios-fill: rgba(120, 120, 128, 0.12);
-  --ios-separator: rgba(60, 60, 67, 0.14);
-  --ios-label: #000000;
-  --ios-secondary-label: #6C6C70;
-  --ios-tertiary-label: #AEAEB2;
-  --ios-glass: rgba(249, 249, 249, 0.78);
-  --ios-glass-strong: rgba(255, 255, 255, 0.88);
+  --ios-bg: #EEF2F9;
+  --ios-surface: rgba(255, 255, 255, 0.78);
+  --ios-surface-elevated: rgba(255, 255, 255, 0.92);
+  --ios-fill: rgba(118, 128, 148, 0.13);
+  --ios-separator: rgba(60, 72, 96, 0.13);
+  --ios-specular: rgba(255, 255, 255, 0.75);
+  --ios-label: #0B0F19;
+  --ios-secondary-label: #525B6E;
+  --ios-tertiary-label: #8E97AA;
+  --ios-glass: rgba(247, 249, 253, 0.68);
+  --ios-glass-strong: rgba(255, 255, 255, 0.86);
   --ios-blue: #007AFF;
-  --ios-green: #34C759;
+  --ios-green: #28CD41;
   --ios-orange: #FF9500;
   --ios-red: #FF3B30;
   --ios-purple: #AF52DE;
@@ -26,16 +27,17 @@
 
 .dark {
   color-scheme: dark;
-  --ios-bg: #000000;
-  --ios-surface: #1C1C1E;
-  --ios-surface-elevated: #2C2C2E;
-  --ios-fill: rgba(120, 120, 128, 0.24);
-  --ios-separator: rgba(84, 84, 88, 0.45);
+  --ios-bg: #080B14;
+  --ios-surface: rgba(20, 24, 38, 0.72);
+  --ios-surface-elevated: rgba(28, 34, 52, 0.9);
+  --ios-fill: rgba(130, 145, 175, 0.18);
+  --ios-separator: rgba(148, 163, 196, 0.18);
+  --ios-specular: rgba(255, 255, 255, 0.09);
   --ios-label: #FFFFFF;
-  --ios-secondary-label: #98989D;
-  --ios-tertiary-label: #636366;
-  --ios-glass: rgba(28, 28, 30, 0.78);
-  --ios-glass-strong: rgba(36, 36, 38, 0.88);
+  --ios-secondary-label: #A4ABBE;
+  --ios-tertiary-label: #6C7489;
+  --ios-glass: rgba(13, 17, 29, 0.68);
+  --ios-glass-strong: rgba(22, 27, 44, 0.86);
   --ios-blue: #0A84FF;
   --ios-green: #30D158;
   --ios-orange: #FF9F0A;
@@ -53,7 +55,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.3s ease, color 0.25s ease;
 }
 
 .tabular-nums {
@@ -66,40 +68,140 @@ select optgroup {
   color: var(--ios-label);
 }
 
+/* Liquid Glass Surfaces */
 .ios-glass {
   background-color: var(--ios-glass);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(200%) blur(28px);
+  -webkit-backdrop-filter: saturate(200%) blur(28px);
+  box-shadow: inset 0 1px 0 var(--ios-specular);
 }
 
 .ios-glass-strong {
   background-color: var(--ios-glass-strong);
-  backdrop-filter: saturate(190%) blur(28px);
-  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  backdrop-filter: saturate(210%) blur(32px);
+  -webkit-backdrop-filter: saturate(210%) blur(32px);
+  box-shadow: inset 0 1px 0 var(--ios-specular), 0 16px 40px rgba(0, 0, 0, 0.22);
 }
 
 .ios-card {
   background-color: var(--ios-surface);
+  backdrop-filter: saturate(190%) blur(24px);
+  -webkit-backdrop-filter: saturate(190%) blur(24px);
   border-radius: 18px;
   border: 1px solid var(--ios-separator);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    inset 0 1px 0 var(--ios-specular),
+    0 6px 24px rgba(0, 0, 0, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.ios-card-interactive {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1.28, 0.36, 1),
+    box-shadow 0.28s ease,
+    border-color 0.25s ease;
+}
+
+.ios-card-interactive:hover {
+  transform: translateY(-3px) scale(1.012);
+  box-shadow:
+    inset 0 1px 0 var(--ios-specular),
+    0 14px 32px rgba(10, 132, 255, 0.14),
+    0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.ios-card-interactive:active {
+  transform: translateY(0) scale(0.965);
 }
 
 .ios-press {
-  transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.16s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.16s ease;
 }
 
 .ios-press:active {
-  transform: scale(0.97);
+  transform: scale(0.93);
   opacity: 0.85;
 }
 
+/* Primary button glossy sheen + elastic bounce */
+.ios-btn-primary {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 0.24s ease,
+    filter 0.2s ease;
+  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.ios-btn-primary::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -75%;
+  width: 50%;
+  height: 200%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.36),
+    transparent
+  );
+  transform: rotate(22deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ios-btn-primary:hover {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 8px 22px rgba(10, 132, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.ios-btn-primary:hover::after {
+  left: 135%;
+}
+
+.ios-btn-primary:active {
+  transform: scale(0.92);
+}
+
+/* Keyframes */
 @keyframes iosSheetUp {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(28px) scale(0.98);
+    transform: translateY(40px) scale(0.94);
   }
-  to {
+  70% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes iosPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(-6px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.02) translateY(1px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes iosPageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.988);
+  }
+  100% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
@@ -115,18 +217,74 @@ select optgroup {
 }
 
 @keyframes iosIslandPop {
-  from {
+  0% {
     opacity: 0;
-    transform: translate(-50%, -18px) scale(0.9);
+    transform: translate(-50%, -28px) scale(0.62);
   }
-  to {
+  60% {
+    opacity: 1;
+    transform: translate(-50%, 5px) scale(1.07);
+  }
+  82% {
+    transform: translate(-50%, -2px) scale(0.985);
+  }
+  100% {
     opacity: 1;
     transform: translate(-50%, 0) scale(1);
   }
 }
 
+@keyframes iosSparkleBurst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.4);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(1.15);
+  }
+}
+
+@keyframes auroraFloat1 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(5%, 7%) scale(1.08);
+  }
+}
+
+@keyframes auroraFloat2 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-6%, 5%) scale(1.12);
+  }
+}
+
+@keyframes auroraFloat3 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(4%, -6%) scale(1.06);
+  }
+}
+
 .animate-ios-sheet {
-  animation: iosSheetUp 0.34s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: iosSheetUp 0.42s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
+}
+
+.animate-ios-pop {
+  animation: iosPopIn 0.28s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.animate-ios-page {
+  animation: iosPageEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-ios-fade {
@@ -134,7 +292,36 @@ select optgroup {
 }
 
 .animate-ios-island {
-  animation: iosIslandPop 0.32s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: iosIslandPop 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.animate-ios-sparkle {
+  animation: iosSparkleBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.aurora-orb-1 {
+  animation: auroraFloat1 20s ease-in-out infinite;
+}
+
+.aurora-orb-2 {
+  animation: auroraFloat2 25s ease-in-out infinite;
+}
+
+.aurora-orb-3 {
+  animation: auroraFloat3 22s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-orb-1,
+  .aurora-orb-2,
+  .aurora-orb-3,
+  .animate-ios-sheet,
+  .animate-ios-pop,
+  .animate-ios-page,
+  .animate-ios-island,
+  .animate-ios-sparkle {
+    animation: none !important;
+  }
 }
 
 /* Subtle iOS scrollbar */

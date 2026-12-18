@@ -123,7 +123,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onData
               <button
                 type="button"
                 onClick={() => onNavigate('hardware')}
-                className="ios-card p-5 text-left hover:border-ios-blue/40 transition-colors ios-press"
+                className="ios-card ios-card-interactive p-5 text-left hover:border-ios-blue/40"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-ios-green/15 text-ios-green">
@@ -145,7 +145,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onData
               <button
                 type="button"
                 onClick={() => onNavigate('drives')}
-                className="ios-card p-5 text-left hover:border-ios-purple/40 transition-colors ios-press"
+                className="ios-card ios-card-interactive p-5 text-left hover:border-ios-purple/40"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-ios-purple/15 text-ios-purple">
@@ -164,7 +164,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onData
               <button
                 type="button"
                 onClick={() => onNavigate('history')}
-                className="ios-card p-5 text-left hover:border-ios-orange/40 transition-colors ios-press"
+                className="ios-card ios-card-interactive p-5 text-left hover:border-ios-orange/40"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-ios-orange/15 text-ios-orange">
@@ -183,7 +183,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate, onData
               <button
                 type="button"
                 onClick={() => onNavigate('wishlist')}
-                className="ios-card p-5 text-left hover:border-ios-pink/40 transition-colors ios-press"
+                className="ios-card ios-card-interactive p-5 text-left hover:border-ios-pink/40"
               >
                 <div className="flex items-center justify-between">
                   <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-ios-pink/15 text-ios-pink">

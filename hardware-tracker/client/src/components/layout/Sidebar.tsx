@@ -108,15 +108,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onSelect, counts })
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
-              className={`group flex w-full items-center justify-between rounded-[12px] px-3 py-2.5 text-[14px] font-medium transition-all duration-150 ios-press ${
+              className={`group flex w-full items-center justify-between rounded-[12px] px-3 py-2.5 text-[14px] font-medium transition-all duration-200 ios-press ${
                 active
-                  ? 'bg-ios-blue text-white shadow-ios-sm'
+                  ? 'bg-gradient-to-r from-ios-blue to-[#3A6FF7] text-white shadow-[0_6px_18px_rgba(10,132,255,0.34)]'
                   : 'text-ios-label hover:bg-ios-fill'
               }`}
             >
               <span className="flex items-center gap-3">
                 <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-[8px] ${
+                  className={`flex h-7 w-7 items-center justify-center rounded-[8px] transition-transform duration-200 group-hover:scale-110 ${
                     active
                       ? 'bg-white/20 text-white'
                       : `bg-gradient-to-br ${item.gradient} text-white shadow-sm`
