@@ -7,6 +7,7 @@ import { useToast } from '../contexts/ToastContext';
 import { PageHeader } from '../components/layout/PageHeader';
 import { IOSBadge } from '../components/ios/IOSBadge';
 import { IOSConfirmDialog } from '../components/ios/IOSConfirmDialog';
+import { IOSSelect } from '../components/ios/IOSSelect';
 import { TransactionFormSheet } from '../components/history/TransactionFormSheet';
 
 type SortKey =
@@ -214,31 +215,25 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <select
+          <IOSSelect
+            pill
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-full bg-ios-surface border border-ios-separator px-3.5 py-1.5 text-[13px] font-medium text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-          >
-            <option value="All">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.label}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+            onChange={setCategoryFilter}
+            options={[
+              { value: 'All', label: 'All Categories' },
+              ...categories.map((c) => ({ value: c.label, label: c.label })),
+            ]}
+          />
 
-          <select
+          <IOSSelect
+            pill
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-full bg-ios-surface border border-ios-separator px-3.5 py-1.5 text-[13px] font-medium text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-          >
-            <option value="All">All Statuses</option>
-            {statuses.map((s) => (
-              <option key={s.id} value={s.label}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+            onChange={setStatusFilter}
+            options={[
+              { value: 'All', label: 'All Statuses' },
+              ...statuses.map((s) => ({ value: s.label, label: s.label })),
+            ]}
+          />
         </div>
 
         {/* Sortable Table */}

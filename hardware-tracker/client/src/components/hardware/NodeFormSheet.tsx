@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { CustomFieldItem, HardwareNode, Transaction } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
+import { IOSSelect } from '../ios/IOSSelect';
 import { CreatableSelect } from '../ios/CreatableSelect';
 import { CustomFieldsEditor } from '../ios/CustomFieldsEditor';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -215,23 +216,21 @@ export const NodeFormSheet: React.FC<NodeFormSheetProps> = ({
                 ))}
               </div>
             )}
-            <select
+            <IOSSelect
+              searchable
               value=""
-              onChange={(e) => {
-                if (e.target.value) onLinkTransaction(e.target.value, initialNode.id);
+              placeholder="+ Link a purchase record to this node…"
+              onChange={(val) => {
+                if (val) onLinkTransaction(val, initialNode.id);
               }}
-              className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2 text-[13px] text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-            >
-              <option value="">+ Link a purchase record to this node…</option>
-              {transactions
+              options={transactions
                 .filter((tx) => tx.linked_node_id !== initialNode.id)
-                .map((tx) => (
-                  <option key={tx.id} value={tx.id}>
-                    {tx.item_name} — {formatCurrency(tx.cost * tx.quantity)}
-                    {tx.purchase_date ? ` (${tx.purchase_date})` : ''}
-                  </option>
-                ))}
-            </select>
+                .map((tx) => ({
+                  value: tx.id,
+                  label: `${tx.item_name} — ${formatCurrency(tx.cost * tx.quantity)}`,
+                  sublabel: [tx.purchase_date, tx.vendor].filter(Boolean).join(' · ') || undefined,
+                }))}
+            />
           </div>
         )}
 

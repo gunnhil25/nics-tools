@@ -3,6 +3,7 @@ import { Trash2, Thermometer, Clock, RotateCw, ShieldCheck } from 'lucide-react'
 import { api } from '../../api/client';
 import type { SmartSnapshot, StorageDrive } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
+import { IOSSelect } from '../ios/IOSSelect';
 import { IOSBadge } from '../ios/IOSBadge';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -73,17 +74,16 @@ export const SmartDetailSheet: React.FC<SmartDetailSheetProps> = ({
           {/* Snapshot selector if multiple */}
           {snapshots.length > 1 && (
             <div className="flex items-center justify-between gap-2">
-              <select
+              <IOSSelect
+                className="flex-1"
                 value={active.id}
-                onChange={(e) => setSelectedId(e.target.value)}
-                className="flex-1 rounded-[12px] bg-ios-surface border border-ios-separator px-3.5 py-2 text-[13px] text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-              >
-                {snapshots.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {new Date(s.recorded_at).toLocaleString()} — {s.health_status} ({s.raw_format})
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedId}
+                options={snapshots.map((s) => ({
+                  value: s.id,
+                  label: `${new Date(s.recorded_at).toLocaleString()} — ${s.health_status}`,
+                  sublabel: s.raw_format,
+                }))}
+              />
               <button
                 type="button"
                 onClick={() => handleDeleteSnap(active.id)}

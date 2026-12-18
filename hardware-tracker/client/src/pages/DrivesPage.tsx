@@ -17,6 +17,7 @@ import { useToast } from '../contexts/ToastContext';
 import { PageHeader } from '../components/layout/PageHeader';
 import { IOSBadge } from '../components/ios/IOSBadge';
 import { IOSConfirmDialog } from '../components/ios/IOSConfirmDialog';
+import { IOSSelect } from '../components/ios/IOSSelect';
 import { DriveFormSheet } from '../components/drives/DriveFormSheet';
 import { SmartImportSheet } from '../components/drives/SmartImportSheet';
 import { SmartDetailSheet } from '../components/drives/SmartDetailSheet';
@@ -268,18 +269,17 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged }) => {
             );
           })}
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="ml-auto rounded-full bg-ios-surface border border-ios-separator px-3.5 py-1.5 text-[13px] font-medium text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-          >
-            <option value="All">All Statuses</option>
-            {driveStatuses.map((s) => (
-              <option key={s.id} value={s.label}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+          <div className="ml-auto">
+            <IOSSelect
+              pill
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: 'All', label: 'All Statuses' },
+                ...driveStatuses.map((s) => ({ value: s.label, label: s.label })),
+              ]}
+            />
+          </div>
         </div>
 
         {/* Drives Table */}

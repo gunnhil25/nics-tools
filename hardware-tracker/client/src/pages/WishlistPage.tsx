@@ -8,6 +8,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { IOSBadge } from '../components/ios/IOSBadge';
 import { IOSConfirmDialog } from '../components/ios/IOSConfirmDialog';
 import { IOSSheet } from '../components/ios/IOSSheet';
+import { IOSSelect } from '../components/ios/IOSSelect';
 import { WishlistFormSheet } from '../components/wishlist/WishlistFormSheet';
 
 interface WishlistPageProps {
@@ -217,27 +218,29 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({ onDataChanged }) => 
           })}
 
           <div className="ml-auto flex items-center gap-2">
-            <select
+            <IOSSelect
+              pill
               value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-              className="rounded-full bg-ios-surface border border-ios-separator px-3.5 py-1.5 text-[13px] font-medium text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-            >
-              <option value="All">All Priorities</option>
-              <option value="High">High Priority</option>
-              <option value="Medium">Medium Priority</option>
-              <option value="Low">Low Priority</option>
-            </select>
+              onChange={setPriorityFilter}
+              options={[
+                { value: 'All', label: 'All Priorities' },
+                { value: 'High', label: 'High Priority' },
+                { value: 'Medium', label: 'Medium Priority' },
+                { value: 'Low', label: 'Low Priority' },
+              ]}
+            />
 
-            <select
+            <IOSSelect
+              pill
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="rounded-full bg-ios-surface border border-ios-separator px-3.5 py-1.5 text-[13px] font-medium text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-            >
-              <option value="priority">Sort: Priority</option>
-              <option value="cost_desc">Sort: Cost (High → Low)</option>
-              <option value="cost_asc">Sort: Cost (Low → High)</option>
-              <option value="name">Sort: Name</option>
-            </select>
+              onChange={(val) => setSortBy(val as typeof sortBy)}
+              options={[
+                { value: 'priority', label: 'Sort: Priority' },
+                { value: 'cost_desc', label: 'Sort: Cost (High → Low)' },
+                { value: 'cost_asc', label: 'Sort: Cost (Low → High)' },
+                { value: 'name', label: 'Sort: Name' },
+              ]}
+            />
           </div>
         </div>
 

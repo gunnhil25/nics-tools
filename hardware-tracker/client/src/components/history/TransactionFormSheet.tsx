@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CustomFieldItem, HardwareNode, Transaction } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
+import { IOSSelect } from '../ios/IOSSelect';
 import { CreatableSelect } from '../ios/CreatableSelect';
 import { CustomFieldsEditor } from '../ios/CustomFieldsEditor';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -240,22 +241,22 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
               <label className="block text-[12px] font-medium text-ios-secondary mb-1">
                 Node
               </label>
-              <select
+              <IOSSelect
+                searchable
                 value={linkedNodeId}
-                onChange={(e) => {
-                  setLinkedNodeId(e.target.value);
+                onChange={(val) => {
+                  setLinkedNodeId(val);
                   setLinkedComponentId('');
                 }}
-                className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[14px] text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-              >
-                <option value="">Unlinked</option>
-                {nodes.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.name}
-                    {n.node_role ? ` (${n.node_role})` : ''}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: 'Unlinked' },
+                  ...nodes.map((n) => ({
+                    value: n.id,
+                    label: n.name,
+                    sublabel: n.node_role || n.node_type,
+                  })),
+                ]}
+              />
             </div>
 
             {selectedNode && (
@@ -263,18 +264,19 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
                 <label className="block text-[12px] font-medium text-ios-secondary mb-1">
                   Component (Optional)
                 </label>
-                <select
+                <IOSSelect
+                  searchable
                   value={linkedComponentId}
-                  onChange={(e) => setLinkedComponentId(e.target.value)}
-                  className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[14px] text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-                >
-                  <option value="">Whole Node (no specific component)</option>
-                  {selectedNode.components.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.category} — {c.model_spec || c.summary || 'No spec'}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setLinkedComponentId}
+                  options={[
+                    { value: '', label: 'Whole Node (no specific component)' },
+                    ...selectedNode.components.map((c) => ({
+                      value: c.id,
+                      label: `${c.category} — ${c.model_spec || c.summary || 'No spec'}`,
+                      sublabel: c.summary || undefined,
+                    })),
+                  ]}
+                />
               </div>
             )}
           </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { CustomFieldItem, NodeComponent, Transaction } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
+import { IOSSelect } from '../ios/IOSSelect';
 import { CreatableSelect } from '../ios/CreatableSelect';
 import { CustomFieldsEditor } from '../ios/CustomFieldsEditor';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -133,20 +134,25 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
           <label className="block text-[12px] font-semibold uppercase tracking-wider text-ios-secondary">
             Linked Purchase Record
           </label>
-          <select
+          <IOSSelect
+            searchable
             value={linkedTxId}
-            onChange={(e) => setLinkedTxId(e.target.value)}
-            className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[14px] text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-          >
-            <option value="">Not linked to a purchase</option>
-            {transactions.map((tx) => (
-              <option key={tx.id} value={tx.id}>
-                {tx.item_name} — {formatCurrency(tx.cost * tx.quantity)}
-                {tx.purchase_date ? ` (${tx.purchase_date})` : ''}
-                {tx.linked_node_name ? ` [Linked: ${tx.linked_node_name}]` : ''}
-              </option>
-            ))}
-          </select>
+            onChange={setLinkedTxId}
+            options={[
+              { value: '', label: 'Not linked to a purchase' },
+              ...transactions.map((tx) => ({
+                value: tx.id,
+                label: `${tx.item_name} — ${formatCurrency(tx.cost * tx.quantity)}`,
+                sublabel: [
+                  tx.purchase_date,
+                  tx.vendor,
+                  tx.linked_node_name ? `Linked: ${tx.linked_node_name}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              })),
+            ]}
+          />
         </div>
 
         <div className="ios-card p-4">

@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --ios-bg: #F2F2F7;
   --ios-surface: #FFFFFF;
   --ios-surface-elevated: #FFFFFF;
@@ -24,6 +25,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --ios-bg: #000000;
   --ios-surface: #1C1C1E;
   --ios-surface-elevated: #2C2C2E;
@@ -56,6 +58,12 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+select option,
+select optgroup {
+  background-color: var(--ios-surface-elevated);
+  color: var(--ios-label);
 }
 
 .ios-glass {

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { CustomFieldItem, HardwareNode, StorageDrive } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
+import { IOSSelect } from '../ios/IOSSelect';
 import { CreatableSelect } from '../ios/CreatableSelect';
 import { CustomFieldsEditor } from '../ios/CustomFieldsEditor';
 
@@ -176,18 +177,18 @@ export const DriveFormSheet: React.FC<DriveFormSheetProps> = ({
               <label className="block text-[12px] font-medium text-ios-secondary mb-1">
                 Assigned Node
               </label>
-              <select
+              <IOSSelect
                 value={assignedNodeId}
-                onChange={(e) => setAssignedNodeId(e.target.value)}
-                className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[15px] text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
-              >
-                <option value="">Unassigned / Portable</option>
-                {nodes.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setAssignedNodeId}
+                options={[
+                  { value: '', label: 'Unassigned / Portable' },
+                  ...nodes.map((n) => ({
+                    value: n.id,
+                    label: n.name,
+                    sublabel: n.node_role || n.node_type,
+                  })),
+                ]}
+              />
             </div>
             <div>
               <label className="block text-[12px] font-medium text-ios-secondary mb-1">
