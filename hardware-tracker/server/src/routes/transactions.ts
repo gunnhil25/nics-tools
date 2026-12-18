@@ -50,7 +50,24 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
     const rows = db
       .prepare(`${SELECT_TX_JOINED} ORDER BY t.sort_order ASC, t.created_at ASC`)
       .all() as unknown as TransactionRow[];
-    res.json(rows.map(formatTx));
+
+    const driveRows = db
+      .prepare('SELECT id, name, linked_transaction_id FROM drives WHERE linked_transaction_id IS NOT NULL')
+      .all() as Array<{ id: string; name: string; linked_transaction_id: string }>;
+
+    const drivesByTx = new Map<string, Array<{ id: string; name: string }>>();
+    for (const d of driveRows) {
+      const list = drivesByTx.get(d.linked_transaction_id) ?? [];
+      list.push({ id: d.id, name: d.name });
+      drivesByTx.set(d.linked_transaction_id, list);
+    }
+
+    res.json(
+      rows.map((r) => ({
+        ...formatTx(r),
+        linked_drives: drivesByTx.get(r.id) ?? [],
+      }))
+    );
   });
 
   router.post('/', (req, res) => {

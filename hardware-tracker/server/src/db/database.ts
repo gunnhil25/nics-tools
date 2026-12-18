@@ -235,6 +235,7 @@ export function initializeSchema(db: DatabaseSync): void {
       capacity_label TEXT NOT NULL DEFAULT '',
       serial_number TEXT NOT NULL DEFAULT '',
       assigned_node_id TEXT REFERENCES nodes(id) ON DELETE SET NULL,
+      linked_transaction_id TEXT REFERENCES transactions(id) ON DELETE SET NULL,
       status TEXT NOT NULL DEFAULT 'In Use',
       description TEXT NOT NULL DEFAULT '',
       custom_fields TEXT NOT NULL DEFAULT '[]',
@@ -303,6 +304,11 @@ export function initializeSchema(db: DatabaseSync): void {
     existingTx.forEach((row, idx) => {
       updateOrder.run(idx, row.id);
     });
+  }
+
+  const driveCols = db.prepare('PRAGMA table_info(drives)').all() as Array<{ name: string }>;
+  if (!driveCols.some((c) => c.name === 'linked_transaction_id')) {
+    db.exec('ALTER TABLE drives ADD COLUMN linked_transaction_id TEXT REFERENCES transactions(id) ON DELETE SET NULL');
   }
 }
 

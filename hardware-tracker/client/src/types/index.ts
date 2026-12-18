@@ -85,6 +85,7 @@ export interface Transaction {
   linked_node_name?: string | null;
   linked_component_category?: string | null;
   linked_component_spec?: string | null;
+  linked_drives?: Array<{ id: string; name: string }>;
   custom_fields: CustomFieldItem[];
   sort_order: number;
   created_at: string;
@@ -126,6 +127,10 @@ export interface StorageDrive {
   serial_number: string;
   assigned_node_id: string | null;
   assigned_node_name?: string | null;
+  linked_transaction_id: string | null;
+  linked_transaction_name?: string | null;
+  linked_transaction_cost?: number | null;
+  linked_transaction_date?: string | null;
   status: string;
   description: string;
   custom_fields: CustomFieldItem[];

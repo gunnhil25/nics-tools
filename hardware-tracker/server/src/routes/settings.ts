@@ -169,7 +169,7 @@ export function createSettingsRouter(db: DatabaseSync): Router {
 
       if (Array.isArray(data.drives)) {
         const s = db.prepare(
-          'INSERT INTO drives (id, name, model, drive_type, interface, capacity_gb, capacity_label, serial_number, assigned_node_id, status, description, custom_fields, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          'INSERT INTO drives (id, name, model, drive_type, interface, capacity_gb, capacity_label, serial_number, assigned_node_id, linked_transaction_id, status, description, custom_fields, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         for (const row of data.drives) {
           s.run(
@@ -182,6 +182,7 @@ export function createSettingsRouter(db: DatabaseSync): Router {
             row.capacity_label ?? '',
             row.serial_number ?? '',
             row.assigned_node_id ?? null,
+            row.linked_transaction_id ?? null,
             row.status ?? 'In Use',
             row.description ?? '',
             typeof row.custom_fields === 'string' ? row.custom_fields : JSON.stringify(row.custom_fields ?? []),

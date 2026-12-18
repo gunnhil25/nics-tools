@@ -59,9 +59,12 @@ const AppShell: React.FC = () => {
               setHighlightedNodeId(nodeId);
               setActiveTab('hardware');
             }}
+            onJumpToDrives={() => setActiveTab('drives')}
           />
         )}
-        {activeTab === 'drives' && <DrivesPage onDataChanged={refreshCounts} />}
+        {activeTab === 'drives' && (
+          <DrivesPage onDataChanged={refreshCounts} onOpenHistory={() => setActiveTab('history')} />
+        )}
         {activeTab === 'wishlist' && <WishlistPage onDataChanged={refreshCounts} />}
         {activeTab === 'settings' && <SettingsPage onDataChanged={refreshCounts} />}
       </main>

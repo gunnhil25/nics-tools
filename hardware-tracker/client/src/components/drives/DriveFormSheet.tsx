@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import type { CustomFieldItem, HardwareNode, StorageDrive } from '../../types';
+import type { CustomFieldItem, HardwareNode, StorageDrive, Transaction } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
 import { IOSSelect } from '../ios/IOSSelect';
 import { CreatableSelect } from '../ios/CreatableSelect';
 import { CustomFieldsEditor } from '../ios/CustomFieldsEditor';
+import { useSettings } from '../../contexts/SettingsContext';
 
 interface DriveFormSheetProps {
   open: boolean;
   initialDrive: StorageDrive | null;
+  prefill?: Partial<StorageDrive> | null;
   nodes: HardwareNode[];
+  transactions: Transaction[];
   onClose: () => void;
   onSave: (payload: Partial<StorageDrive>) => Promise<void>;
 }
@@ -16,10 +19,13 @@ interface DriveFormSheetProps {
 export const DriveFormSheet: React.FC<DriveFormSheetProps> = ({
   open,
   initialDrive,
+  prefill,
   nodes,
+  transactions,
   onClose,
   onSave,
 }) => {
+  const { formatCurrency } = useSettings();
   const [name, setName] = useState('');
   const [model, setModel] = useState('');
   const [driveType, setDriveType] = useState('NVMe SSD');
@@ -28,6 +34,7 @@ export const DriveFormSheet: React.FC<DriveFormSheetProps> = ({
   const [capacityLabel, setCapacityLabel] = useState('');
   const [serialNumber, setSerialNumber] = useState('');
   const [assignedNodeId, setAssignedNodeId] = useState('');
+  const [linkedTxId, setLinkedTxId] = useState('');
   const [status, setStatus] = useState('In Use');
   const [description, setDescription] = useState('');
   const [customFields, setCustomFields] = useState<CustomFieldItem[]>([]);
@@ -44,9 +51,23 @@ export const DriveFormSheet: React.FC<DriveFormSheetProps> = ({
       setCapacityLabel(initialDrive.capacity_label);
       setSerialNumber(initialDrive.serial_number);
       setAssignedNodeId(initialDrive.assigned_node_id ?? '');
+      setLinkedTxId(initialDrive.linked_transaction_id ?? '');
       setStatus(initialDrive.status);
       setDescription(initialDrive.description);
       setCustomFields(initialDrive.custom_fields ?? []);
+    } else if (prefill) {
+      setName(prefill.name ?? '');
+      setModel(prefill.model ?? '');
+      setDriveType(prefill.drive_type ?? 'NVMe SSD');
+      setIface(prefill.interface ?? 'NVMe PCIe');
+      setCapacityGb(prefill.capacity_gb ? String(prefill.capacity_gb) : '');
+      setCapacityLabel(prefill.capacity_label ?? '');
+      setSerialNumber(prefill.serial_number ?? '');
+      setAssignedNodeId(prefill.assigned_node_id ?? '');
+      setLinkedTxId(prefill.linked_transaction_id ?? '');
+      setStatus(prefill.status ?? 'In Use');
+      setDescription(prefill.description ?? '');
+      setCustomFields(prefill.custom_fields ?? []);
     } else {
       setName('');
       setModel('');
@@ -56,11 +77,12 @@ export const DriveFormSheet: React.FC<DriveFormSheetProps> = ({
       setCapacityLabel('');
       setSerialNumber('');
       setAssignedNodeId('');
+      setLinkedTxId('');
       setStatus('In Use');
       setDescription('');
       setCustomFields([]);
     }
-  }, [open, initialDrive]);
+  }, [open, initialDrive, prefill]);
 
   const handleSubmit = async () => {
     if (!name.trim()) return;
@@ -75,6 +97,7 @@ export const DriveFormSheet: React.FC<DriveFormSheetProps> = ({
         capacity_label: capacityLabel.trim(),
         serial_number: serialNumber.trim(),
         assigned_node_id: assignedNodeId || null,
+        linked_transaction_id: linkedTxId || null,
         status,
         description: description.trim(),
         custom_fields: customFields.filter((f) => f.key.trim() || f.value.trim()),
@@ -216,6 +239,25 @@ export const DriveFormSheet: React.FC<DriveFormSheetProps> = ({
               className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[14px] text-ios-label placeholder:text-ios-tertiary focus:outline-none focus:ring-2 focus:ring-ios-blue resize-none"
             />
           </div>
+        </div>
+
+        <div className="ios-card p-4 space-y-2">
+          <label className="block text-[12px] font-semibold uppercase tracking-wider text-ios-secondary">
+            Linked Purchase Record
+          </label>
+          <IOSSelect
+            searchable
+            value={linkedTxId}
+            onChange={setLinkedTxId}
+            options={[
+              { value: '', label: 'Not linked to a purchase' },
+              ...transactions.map((tx) => ({
+                value: tx.id,
+                label: `${tx.item_name} — ${formatCurrency(tx.cost)}`,
+                sublabel: [tx.purchase_date, tx.vendor].filter(Boolean).join(' · ') || undefined,
+              })),
+            ]}
+          />
         </div>
 
         <div className="ios-card p-4">

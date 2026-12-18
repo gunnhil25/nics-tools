@@ -14,12 +14,16 @@ interface DriveRow {
   capacity_label: string;
   serial_number: string;
   assigned_node_id: string | null;
+  linked_transaction_id: string | null;
   status: string;
   description: string;
   custom_fields: string;
   created_at: string;
   updated_at: string;
   assigned_node_name?: string | null;
+  linked_transaction_name?: string | null;
+  linked_transaction_cost?: number | null;
+  linked_transaction_date?: string | null;
 }
 
 interface SmartSnapshotRow {
@@ -60,9 +64,13 @@ export function createDrivesRouter(db: DatabaseSync): Router {
   router.get('/drives', (_req, res) => {
     const drives = db
       .prepare(`
-        SELECT d.*, n.name as assigned_node_name
+        SELECT d.*, n.name as assigned_node_name,
+          t.item_name as linked_transaction_name,
+          t.cost as linked_transaction_cost,
+          t.purchase_date as linked_transaction_date
         FROM drives d
         LEFT JOIN nodes n ON d.assigned_node_id = n.id
+        LEFT JOIN transactions t ON d.linked_transaction_id = t.id
         ORDER BY d.created_at DESC
       `)
       .all() as unknown as DriveRow[];
@@ -97,6 +105,7 @@ export function createDrivesRouter(db: DatabaseSync): Router {
       capacity_label,
       serial_number,
       assigned_node_id,
+      linked_transaction_id,
       status,
       description,
       custom_fields,
@@ -121,8 +130,8 @@ export function createDrivesRouter(db: DatabaseSync): Router {
     db.prepare(`
       INSERT INTO drives (
         id, name, model, drive_type, interface, capacity_gb, capacity_label,
-        serial_number, assigned_node_id, status, description, custom_fields, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        serial_number, assigned_node_id, linked_transaction_id, status, description, custom_fields, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       name.trim(),
@@ -133,6 +142,7 @@ export function createDrivesRouter(db: DatabaseSync): Router {
       capLabel,
       typeof serial_number === 'string' ? serial_number.trim() : '',
       typeof assigned_node_id === 'string' && assigned_node_id.trim() ? assigned_node_id.trim() : null,
+      typeof linked_transaction_id === 'string' && linked_transaction_id.trim() ? linked_transaction_id.trim() : null,
       typeof status === 'string' && status.trim() ? status.trim() : 'In Use',
       typeof description === 'string' ? description.trim() : '',
       JSON.stringify(Array.isArray(custom_fields) ? custom_fields : []),
@@ -141,7 +151,16 @@ export function createDrivesRouter(db: DatabaseSync): Router {
     );
 
     const created = db
-      .prepare('SELECT d.*, n.name as assigned_node_name FROM drives d LEFT JOIN nodes n ON d.assigned_node_id = n.id WHERE d.id = ?')
+      .prepare(`
+        SELECT d.*, n.name as assigned_node_name,
+          t.item_name as linked_transaction_name,
+          t.cost as linked_transaction_cost,
+          t.purchase_date as linked_transaction_date
+        FROM drives d
+        LEFT JOIN nodes n ON d.assigned_node_id = n.id
+        LEFT JOIN transactions t ON d.linked_transaction_id = t.id
+        WHERE d.id = ?
+      `)
       .get(id) as unknown as DriveRow;
 
     res.status(201).json({
@@ -167,6 +186,7 @@ export function createDrivesRouter(db: DatabaseSync): Router {
       capacity_label,
       serial_number,
       assigned_node_id,
+      linked_transaction_id,
       status,
       description,
       custom_fields,
@@ -188,10 +208,17 @@ export function createDrivesRouter(db: DatabaseSync): Router {
         ? assigned_node_id.trim()
         : null;
 
+    const txId =
+      linked_transaction_id === undefined
+        ? existing.linked_transaction_id
+        : typeof linked_transaction_id === 'string' && linked_transaction_id.trim()
+        ? linked_transaction_id.trim()
+        : null;
+
     db.prepare(`
       UPDATE drives
       SET name = ?, model = ?, drive_type = ?, interface = ?, capacity_gb = ?, capacity_label = ?,
-          serial_number = ?, assigned_node_id = ?, status = ?, description = ?, custom_fields = ?, updated_at = ?
+          serial_number = ?, assigned_node_id = ?, linked_transaction_id = ?, status = ?, description = ?, custom_fields = ?, updated_at = ?
       WHERE id = ?
     `).run(
       typeof name === 'string' && name.trim() ? name.trim() : existing.name,
@@ -202,6 +229,7 @@ export function createDrivesRouter(db: DatabaseSync): Router {
       capLabel,
       typeof serial_number === 'string' ? serial_number.trim() : existing.serial_number,
       nodeId,
+      txId,
       typeof status === 'string' && status.trim() ? status.trim() : existing.status,
       typeof description === 'string' ? description.trim() : existing.description,
       Array.isArray(custom_fields) ? JSON.stringify(custom_fields) : existing.custom_fields,
@@ -210,7 +238,16 @@ export function createDrivesRouter(db: DatabaseSync): Router {
     );
 
     const updated = db
-      .prepare('SELECT d.*, n.name as assigned_node_name FROM drives d LEFT JOIN nodes n ON d.assigned_node_id = n.id WHERE d.id = ?')
+      .prepare(`
+        SELECT d.*, n.name as assigned_node_name,
+          t.item_name as linked_transaction_name,
+          t.cost as linked_transaction_cost,
+          t.purchase_date as linked_transaction_date
+        FROM drives d
+        LEFT JOIN nodes n ON d.assigned_node_id = n.id
+        LEFT JOIN transactions t ON d.linked_transaction_id = t.id
+        WHERE d.id = ?
+      `)
       .get(req.params.id) as unknown as DriveRow;
 
     const latestSnap = db

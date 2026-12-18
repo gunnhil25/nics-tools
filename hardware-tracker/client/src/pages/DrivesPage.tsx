@@ -11,7 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { api } from '../api/client';
-import type { HardwareNode, StorageDrive } from '../types';
+import type { HardwareNode, StorageDrive, Transaction } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { useToast } from '../contexts/ToastContext';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -26,6 +26,7 @@ type SortKey = 'name' | 'drive_type' | 'capacity_gb' | 'health' | 'temp' | 'poh'
 
 interface DrivesPageProps {
   onDataChanged: () => void;
+  onOpenHistory?: () => void;
 }
 
 const HEALTH_COLOR: Record<string, string> = {
@@ -44,9 +45,10 @@ function formatCapacity(gb: number, label?: string): string {
   return gb > 0 ? `${Math.round(gb)} GB` : '—';
 }
 
-export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged }) => {
+export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged, onOpenHistory }) => {
   const [drives, setDrives] = useState<StorageDrive[]>([]);
   const [nodes, setNodes] = useState<HardwareNode[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
@@ -60,16 +62,17 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged }) => {
   const [smartDetailDrive, setSmartDetailDrive] = useState<StorageDrive | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<StorageDrive | null>(null);
 
-  const { getOptionsForScope, getOptionColor, settings } = useSettings();
+  const { getOptionsForScope, getOptionColor, settings, formatCurrency } = useSettings();
   const { showToast } = useToast();
   const compact = settings.compact_tables === 'true';
 
   const load = async () => {
     setLoading(true);
     try {
-      const [d, n] = await Promise.all([api.getDrives(), api.getNodes()]);
+      const [d, n, txs] = await Promise.all([api.getDrives(), api.getNodes(), api.getTransactions()]);
       setDrives(d);
       setNodes(n);
+      setTransactions(txs);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load drives', 'error');
     } finally {
@@ -339,6 +342,16 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged }) => {
                               {d.description}
                             </div>
                           )}
+                          {d.linked_transaction_id && d.linked_transaction_name && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenHistory?.()}
+                              title={`Linked Purchase: ${d.linked_transaction_name}${d.linked_transaction_date ? ` (${d.linked_transaction_date})` : ''}`}
+                              className="mt-1 inline-flex items-center gap-1 rounded-[7px] bg-ios-green/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-ios-green hover:bg-ios-green/25 ios-press"
+                            >
+                              {formatCurrency(d.linked_transaction_cost)}
+                            </button>
+                          )}
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} px-3`}>
                           <IOSBadge label={d.drive_type} color={getOptionColor('drive_type', d.drive_type)} />
@@ -436,6 +449,7 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged }) => {
         open={formOpen}
         initialDrive={editing}
         nodes={nodes}
+        transactions={transactions}
         onClose={() => setFormOpen(false)}
         onSave={handleSave}
       />

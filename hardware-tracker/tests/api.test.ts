@@ -264,4 +264,31 @@ describe('Hardware Tracker API', () => {
       'Second Item',
     ]);
   });
+
+  it('links multiple drives to a single purchase record bi-directionally', async () => {
+    const txRes = await request(app)
+      .post('/api/transactions')
+      .send({ item_name: 'Seagate IronWolf 8TB x2', category: 'Storage', cost: 420, quantity: 2 });
+    expect(txRes.status).toBe(201);
+
+    const d1 = await request(app).post('/api/drives').send({
+      name: 'Vault Disk 1',
+      drive_type: '3.5" HDD',
+      capacity_gb: 8000,
+      linked_transaction_id: txRes.body.id,
+    });
+    const d2 = await request(app).post('/api/drives').send({
+      name: 'Vault Disk 2',
+      drive_type: '3.5" HDD',
+      capacity_gb: 8000,
+      linked_transaction_id: txRes.body.id,
+    });
+    expect(d1.status).toBe(201);
+    expect(d2.status).toBe(201);
+    expect(d1.body.linked_transaction_name).toBe('Seagate IronWolf 8TB x2');
+    expect(d1.body.linked_transaction_cost).toBe(420);
+
+    const txList = await request(app).get('/api/transactions');
+    expect(txList.body[0].linked_drives).toHaveLength(2);
+  });
 });

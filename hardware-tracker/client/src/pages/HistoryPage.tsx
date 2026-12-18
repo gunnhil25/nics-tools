@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Edit3, GripVertical, Link2, Plus, Receipt, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Edit3, GripVertical, HardDrive, Link2, Plus, Receipt, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
-import type { HardwareNode, Transaction } from '../types';
+import type { HardwareNode, StorageDrive, Transaction } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { useToast } from '../contexts/ToastContext';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -9,6 +9,7 @@ import { IOSBadge } from '../components/ios/IOSBadge';
 import { IOSConfirmDialog } from '../components/ios/IOSConfirmDialog';
 import { IOSSelect } from '../components/ios/IOSSelect';
 import { TransactionFormSheet } from '../components/history/TransactionFormSheet';
+import { DriveFormSheet } from '../components/drives/DriveFormSheet';
 
 type SortKey =
   | 'sort_order'
@@ -24,9 +25,58 @@ type SortKey =
 interface HistoryPageProps {
   onDataChanged: () => void;
   onJumpToNode?: (nodeId: string) => void;
+  onJumpToDrives?: () => void;
 }
 
-export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpToNode }) => {
+function inferDrivePrefill(tx: Transaction): Partial<StorageDrive> {
+  const text = tx.item_name;
+  const capMatch = text.match(/(\d+(?:\.\d+)?)\s*(TB|GB)/i);
+  let capacityGb = 0;
+  let capacityLabel = '';
+  if (capMatch) {
+    const val = parseFloat(capMatch[1]);
+    const unit = capMatch[2].toUpperCase();
+    capacityGb = unit === 'TB' ? val * 1000 : val;
+    capacityLabel = `${capMatch[1]} ${unit}`;
+  }
+
+  let driveType = 'NVMe SSD';
+  let iface = 'NVMe PCIe';
+  if (/nvme/i.test(text)) {
+    driveType = 'NVMe SSD';
+    iface = 'NVMe PCIe';
+  } else if (/portable/i.test(text)) {
+    driveType = 'Portable SSD';
+    iface = 'USB-C / USB 3.2';
+  } else if (/usb|flash|thumb|ventoy/i.test(text)) {
+    driveType = 'USB Flash Drive';
+    iface = 'USB-A';
+  } else if (/hdd|ironwolf|barracuda|red|exos|skyhawk|3\.5/i.test(text)) {
+    driveType = '3.5" HDD';
+    iface = 'SATA III';
+  } else if (/ssd|mx500|870|evo|qvo/i.test(text)) {
+    driveType = 'SATA SSD';
+    iface = 'SATA III';
+  }
+
+  return {
+    name: tx.item_name,
+    model: tx.item_name,
+    drive_type: driveType,
+    interface: iface,
+    capacity_gb: capacityGb,
+    capacity_label: capacityLabel,
+    assigned_node_id: tx.linked_node_id,
+    linked_transaction_id: tx.id,
+    description: tx.description,
+  };
+}
+
+export const HistoryPage: React.FC<HistoryPageProps> = ({
+  onDataChanged,
+  onJumpToNode,
+  onJumpToDrives,
+}) => {
   const [items, setItems] = useState<Transaction[]>([]);
   const [nodes, setNodes] = useState<HardwareNode[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,6 +93,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Transaction | null>(null);
+  const [drivePrefill, setDrivePrefill] = useState<Partial<StorageDrive> | null>(null);
 
   const { formatCurrency, getOptionsForScope, getOptionColor, settings } = useSettings();
   const { showToast } = useToast();
@@ -151,6 +202,13 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
       setItems((prev) => [...prev, created]);
       showToast('Purchase record added');
     }
+    onDataChanged();
+  };
+
+  const handleCreateDriveFromTx = async (payload: Partial<StorageDrive>) => {
+    await api.createDrive(payload);
+    showToast('Added to Mass Storage Drives');
+    await load();
     onDataChanged();
   };
 
@@ -389,20 +447,37 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
                           {tx.vendor && (
                             <div className="text-[11px] text-ios-tertiary mt-0.5">{tx.vendor}</div>
                           )}
-                          {tx.linked_node_id && tx.linked_node_name && (
-                            <button
-                              type="button"
-                              onClick={() => onJumpToNode?.(tx.linked_node_id!)}
-                              className="mt-1 inline-flex items-center gap-1 rounded-full bg-ios-blue/10 px-2.5 py-0.5 text-[11px] font-medium text-ios-blue hover:bg-ios-blue/15 ios-press"
-                              title="Jump to linked hardware node"
-                            >
-                              <Link2 className="h-3 w-3 shrink-0" />
-                              <span>
-                                {tx.linked_node_name}
-                                {tx.linked_component_category ? ` · ${tx.linked_component_category}` : ''}
-                              </span>
-                            </button>
-                          )}
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {tx.linked_node_id && tx.linked_node_name && (
+                              <button
+                                type="button"
+                                onClick={() => onJumpToNode?.(tx.linked_node_id!)}
+                                className="inline-flex items-center gap-1 rounded-full bg-ios-blue/10 px-2.5 py-0.5 text-[11px] font-medium text-ios-blue hover:bg-ios-blue/15 ios-press"
+                                title="Jump to linked hardware node"
+                              >
+                                <Link2 className="h-3 w-3 shrink-0" />
+                                <span>
+                                  {tx.linked_node_name}
+                                  {tx.linked_component_category ? ` · ${tx.linked_component_category}` : ''}
+                                </span>
+                              </button>
+                            )}
+                            {tx.linked_drives && tx.linked_drives.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => onJumpToDrives?.()}
+                                className="inline-flex items-center gap-1 rounded-full bg-ios-purple/10 px-2.5 py-0.5 text-[11px] font-medium text-ios-purple hover:bg-ios-purple/15 ios-press"
+                                title={tx.linked_drives.map((d) => d.name).join(', ')}
+                              >
+                                <HardDrive className="h-3 w-3 shrink-0" />
+                                <span>
+                                  {tx.linked_drives.length === 1
+                                    ? tx.linked_drives[0].name
+                                    : `${tx.linked_drives.length} Drives`}
+                                </span>
+                              </button>
+                            )}
+                          </div>
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} px-3`}>
                           <IOSBadge
@@ -441,6 +516,15 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
                           <div className="inline-flex items-center gap-1 opacity-75 group-hover:opacity-100">
                             <button
                               type="button"
+                              onClick={() => setDrivePrefill(inferDrivePrefill(tx))}
+                              className="rounded p-1.5 text-ios-purple hover:bg-ios-purple/10"
+                              title="Add to Mass Storage Drives"
+                              aria-label="Add to Mass Storage Drives"
+                            >
+                              <HardDrive className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 setEditing(tx);
                                 setSheetOpen(true);
@@ -476,6 +560,16 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
         nodes={nodes}
         onClose={() => setSheetOpen(false)}
         onSave={handleSave}
+      />
+
+      <DriveFormSheet
+        open={!!drivePrefill}
+        initialDrive={null}
+        prefill={drivePrefill}
+        nodes={nodes}
+        transactions={items}
+        onClose={() => setDrivePrefill(null)}
+        onSave={handleCreateDriveFromTx}
       />
 
       <IOSConfirmDialog
