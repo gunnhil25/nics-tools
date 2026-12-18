@@ -280,6 +280,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
       <PageHeader
         title="Purchase & Sold History"
         subtitle="Click any column header to sort. Track every dollar spent and recovered."
+        maxWidthClass="max-w-[1680px]"
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search items, descriptions, or vendors…"
@@ -290,7 +291,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
         }}
       />
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-8 pt-5 space-y-5">
+      <div className="mx-auto max-w-[1680px] px-4 sm:px-8 pt-5 space-y-5">
         {/* Financial Summary Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="ios-card p-4">
@@ -369,19 +370,19 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
         ) : (
           <div className="ios-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[1180px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-ios-separator bg-ios-fill/30">
-                    <th className="py-3 pl-4 pr-2 w-20">{renderSortHeader('#', 'sort_order')}</th>
-                    <th className="py-3 px-3">{renderSortHeader('Item', 'item_name')}</th>
-                    <th className="py-3 px-3">{renderSortHeader('Category', 'category')}</th>
-                    <th className="py-3 px-3 text-right">{renderSortHeader('Qty', 'quantity', true)}</th>
-                    <th className="py-3 px-3 text-right">{renderSortHeader('Cost', 'cost', true)}</th>
-                    <th className="py-3 px-3 text-right">{renderSortHeader('Sold', 'sold_price', true)}</th>
-                    <th className="py-3 px-3 text-right">{renderSortHeader('Net', 'net', true)}</th>
-                    <th className="py-3 px-3">{renderSortHeader('Date', 'purchase_date')}</th>
-                    <th className="py-3 px-3">{renderSortHeader('Status', 'status')}</th>
-                    <th className="py-3 pl-3 pr-5 text-right text-[11px] font-semibold uppercase tracking-wider text-ios-secondary">
+                    <th className="py-3 pl-4 pr-2 w-20 whitespace-nowrap">{renderSortHeader('#', 'sort_order')}</th>
+                    <th className="py-3 px-4 min-w-[280px]">{renderSortHeader('Item', 'item_name')}</th>
+                    <th className="py-3 px-4 min-w-[130px] whitespace-nowrap">{renderSortHeader('Category', 'category')}</th>
+                    <th className="py-3 px-3 w-16 text-right whitespace-nowrap">{renderSortHeader('Qty', 'quantity', true)}</th>
+                    <th className="py-3 px-4 min-w-[105px] text-right whitespace-nowrap">{renderSortHeader('Cost', 'cost', true)}</th>
+                    <th className="py-3 px-4 min-w-[95px] text-right whitespace-nowrap">{renderSortHeader('Sold', 'sold_price', true)}</th>
+                    <th className="py-3 px-4 min-w-[100px] text-right whitespace-nowrap">{renderSortHeader('Net', 'net', true)}</th>
+                    <th className="py-3 px-4 min-w-[115px] whitespace-nowrap">{renderSortHeader('Date', 'purchase_date')}</th>
+                    <th className="py-3 px-4 min-w-[110px] whitespace-nowrap">{renderSortHeader('Status', 'status')}</th>
+                    <th className="py-3 pl-4 pr-5 min-w-[125px] text-right whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-ios-secondary">
                       Actions
                     </th>
                   </tr>
@@ -422,7 +423,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                           isDragging ? 'opacity-45' : 'hover:bg-ios-fill/35'
                         } ${isDragOver ? 'bg-ios-blue/10 ring-1 ring-inset ring-ios-blue' : ''}`}
                       >
-                        <td className={`${compact ? 'py-2' : 'py-3'} pl-4 pr-2 align-middle`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} pl-4 pr-2 align-middle whitespace-nowrap`}>
                           <div className="inline-flex items-center gap-1.5">
                             <span
                               onMouseDown={() => setDragReadyId(tx.id)}
@@ -437,7 +438,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                             </span>
                           </div>
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 max-w-xs`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-4 min-w-[280px] max-w-[460px]`}>
                           <div className="text-[14px] font-semibold text-ios-label">{tx.item_name}</div>
                           {tx.description && (
                             <div className="text-[12px] text-ios-secondary mt-0.5 line-clamp-2">
@@ -479,16 +480,16 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                             )}
                           </div>
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-4 whitespace-nowrap`}>
                           <IOSBadge
                             label={tx.category}
                             color={getOptionColor('purchase_category', tx.category)}
                           />
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-right text-[14px] tabular-nums text-ios-label`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-right text-[14px] tabular-nums text-ios-label whitespace-nowrap`}>
                           {tx.quantity}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-right text-[14px] font-medium tabular-nums text-ios-label`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-4 text-right text-[14px] font-medium tabular-nums text-ios-label whitespace-nowrap`}>
                           <div>{formatCurrency(totalCost)}</div>
                           {tx.quantity > 1 && totalCost > 0 && (
                             <div className="text-[11px] font-normal text-ios-secondary">
@@ -496,23 +497,23 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                             </div>
                           )}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-right text-[14px] font-medium tabular-nums text-ios-green`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-4 text-right text-[14px] font-medium tabular-nums text-ios-green whitespace-nowrap`}>
                           {tx.sold_price !== null ? formatCurrency(tx.sold_price) : '—'}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-right text-[14px] font-semibold tabular-nums text-ios-label`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-4 text-right text-[14px] font-semibold tabular-nums text-ios-label whitespace-nowrap`}>
                           {formatCurrency(net)}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-[13px] tabular-nums text-ios-secondary whitespace-nowrap`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-4 text-[13px] tabular-nums text-ios-secondary whitespace-nowrap`}>
                           {tx.purchase_date || '—'}
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} px-3`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-4 whitespace-nowrap`}>
                           <IOSBadge
                             label={tx.status}
                             color={getOptionColor('purchase_status', tx.status)}
                             dot
                           />
                         </td>
-                        <td className={`${compact ? 'py-2' : 'py-3'} pl-3 pr-5 text-right`}>
+                        <td className={`${compact ? 'py-2' : 'py-3'} pl-4 pr-5 text-right whitespace-nowrap`}>
                           <div className="inline-flex items-center gap-1 opacity-75 group-hover:opacity-100">
                             <button
                               type="button"

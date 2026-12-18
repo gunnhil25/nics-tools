@@ -10,6 +10,7 @@ interface PageHeaderProps {
   primaryActionLabel?: string;
   onPrimaryAction?: () => void;
   extraActions?: React.ReactNode;
+  maxWidthClass?: string;
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({
@@ -21,10 +22,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   primaryActionLabel,
   onPrimaryAction,
   extraActions,
+  maxWidthClass = 'max-w-6xl',
 }) => {
   return (
     <header className="sticky top-0 z-30 border-b border-ios-separator ios-glass px-4 sm:px-8 pt-5 pb-4">
-      <div className="mx-auto max-w-6xl space-y-3">
+      <div className={`mx-auto ${maxWidthClass} space-y-3`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-ios-label leading-tight">
