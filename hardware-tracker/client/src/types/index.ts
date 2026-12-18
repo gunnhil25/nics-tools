@@ -86,6 +86,7 @@ export interface Transaction {
   linked_component_category?: string | null;
   linked_component_spec?: string | null;
   custom_fields: CustomFieldItem[];
+  sort_order: number;
   created_at: string;
   updated_at: string;
 }

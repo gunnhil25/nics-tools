@@ -220,6 +220,7 @@ export function initializeSchema(db: DatabaseSync): void {
       linked_node_id TEXT REFERENCES nodes(id) ON DELETE SET NULL,
       linked_component_id TEXT REFERENCES node_components(id) ON DELETE SET NULL,
       custom_fields TEXT NOT NULL DEFAULT '[]',
+      sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -292,6 +293,16 @@ export function initializeSchema(db: DatabaseSync): void {
   }
   if (!txCols.some((c) => c.name === 'linked_component_id')) {
     db.exec('ALTER TABLE transactions ADD COLUMN linked_component_id TEXT REFERENCES node_components(id) ON DELETE SET NULL');
+  }
+  if (!txCols.some((c) => c.name === 'sort_order')) {
+    db.exec('ALTER TABLE transactions ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0');
+    const existingTx = db
+      .prepare('SELECT id FROM transactions ORDER BY created_at ASC, rowid ASC')
+      .all() as Array<{ id: string }>;
+    const updateOrder = db.prepare('UPDATE transactions SET sort_order = ? WHERE id = ?');
+    existingTx.forEach((row, idx) => {
+      updateOrder.run(idx, row.id);
+    });
   }
 }
 

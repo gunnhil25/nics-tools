@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Edit3, Link2, Plus, Receipt, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Edit3, GripVertical, Link2, Plus, Receipt, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import type { HardwareNode, Transaction } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
@@ -11,6 +11,7 @@ import { IOSSelect } from '../components/ios/IOSSelect';
 import { TransactionFormSheet } from '../components/history/TransactionFormSheet';
 
 type SortKey =
+  | 'sort_order'
   | 'item_name'
   | 'category'
   | 'quantity'
@@ -32,8 +33,12 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [sortKey, setSortKey] = useState<SortKey>('purchase_date');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [sortKey, setSortKey] = useState<SortKey>('sort_order');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  const [dragReadyId, setDragReadyId] = useState<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -68,9 +73,20 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
       setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     } else {
       setSortKey(key);
-      setSortDir(key === 'item_name' || key === 'category' || key === 'status' ? 'asc' : 'desc');
+      setSortDir(
+        key === 'sort_order' || key === 'item_name' || key === 'category' || key === 'status'
+          ? 'asc'
+          : 'desc'
+      );
     }
   };
+
+  const rowNumberMap = useMemo(() => {
+    const ordered = [...items].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    const map = new Map<string, number>();
+    ordered.forEach((tx, idx) => map.set(tx.id, idx + 1));
+    return map;
+  }, [items]);
 
   const filteredAndSorted = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -107,8 +123,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
           return (netA - netB) * mult;
         }
         case 'purchase_date':
-        default:
           return (a.purchase_date || '').localeCompare(b.purchase_date || '') * mult;
+        case 'sort_order':
+        default:
+          return ((a.sort_order ?? 0) - (b.sort_order ?? 0)) * mult;
       }
     });
   }, [items, search, categoryFilter, statusFilter, sortKey, sortDir]);
@@ -130,10 +148,40 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
       showToast('Record updated');
     } else {
       const created = await api.createTransaction(payload);
-      setItems((prev) => [created, ...prev]);
+      setItems((prev) => [...prev, created]);
       showToast('Purchase record added');
     }
     onDataChanged();
+  };
+
+  const handleRowDrop = async (targetId: string) => {
+    const sourceId = draggingId;
+    setDragReadyId(null);
+    setDraggingId(null);
+    setDragOverId(null);
+
+    if (!sourceId || sourceId === targetId) return;
+
+    const baseOrdered = [...items].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+    const fromIdx = baseOrdered.findIndex((t) => t.id === sourceId);
+    const toIdx = baseOrdered.findIndex((t) => t.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const next = [...baseOrdered];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    const renumbered = next.map((t, idx) => ({ ...t, sort_order: idx }));
+
+    setItems(renumbered);
+    setSortKey('sort_order');
+    setSortDir('asc');
+
+    try {
+      await api.reorderTransactions(renumbered.map((t) => t.id));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to save order', 'error');
+      await load();
+    }
   };
 
   const handleDelete = async () => {
@@ -266,7 +314,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-ios-separator bg-ios-fill/30">
-                    <th className="py-3 pl-5 pr-3">{renderSortHeader('Item', 'item_name')}</th>
+                    <th className="py-3 pl-4 pr-2 w-20">{renderSortHeader('#', 'sort_order')}</th>
+                    <th className="py-3 px-3">{renderSortHeader('Item', 'item_name')}</th>
                     <th className="py-3 px-3">{renderSortHeader('Category', 'category')}</th>
                     <th className="py-3 px-3 text-right">{renderSortHeader('Qty', 'quantity', true)}</th>
                     <th className="py-3 px-3 text-right">{renderSortHeader('Cost', 'cost', true)}</th>
@@ -283,9 +332,54 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
                   {filteredAndSorted.map((tx) => {
                     const totalCost = tx.cost;
                     const net = totalCost - (tx.sold_price ?? 0);
+                    const rowNum = rowNumberMap.get(tx.id) ?? 0;
+                    const isDragging = draggingId === tx.id;
+                    const isDragOver = dragOverId === tx.id && draggingId !== tx.id;
                     return (
-                      <tr key={tx.id} className="group hover:bg-ios-fill/35 transition-colors">
-                        <td className={`${compact ? 'py-2' : 'py-3'} pl-5 pr-3 max-w-xs`}>
+                      <tr
+                        key={tx.id}
+                        draggable={dragReadyId === tx.id}
+                        onDragStart={(e) => {
+                          setDraggingId(tx.id);
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', tx.id);
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = 'move';
+                          if (draggingId && draggingId !== tx.id && dragOverId !== tx.id) {
+                            setDragOverId(tx.id);
+                          }
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          handleRowDrop(tx.id);
+                        }}
+                        onDragEnd={() => {
+                          setDragReadyId(null);
+                          setDraggingId(null);
+                          setDragOverId(null);
+                        }}
+                        className={`group transition-colors ${
+                          isDragging ? 'opacity-45' : 'hover:bg-ios-fill/35'
+                        } ${isDragOver ? 'bg-ios-blue/10 ring-1 ring-inset ring-ios-blue' : ''}`}
+                      >
+                        <td className={`${compact ? 'py-2' : 'py-3'} pl-4 pr-2 align-middle`}>
+                          <div className="inline-flex items-center gap-1.5">
+                            <span
+                              onMouseDown={() => setDragReadyId(tx.id)}
+                              onMouseUp={() => setDragReadyId(null)}
+                              title="Drag to reorder"
+                              className="rounded p-0.5 text-ios-tertiary hover:text-ios-label hover:bg-ios-fill cursor-grab active:cursor-grabbing select-none"
+                            >
+                              <GripVertical className="h-4 w-4" />
+                            </span>
+                            <span className="text-[13px] font-semibold tabular-nums text-ios-secondary w-6">
+                              {rowNum}
+                            </span>
+                          </div>
+                        </td>
+                        <td className={`${compact ? 'py-2' : 'py-3'} px-3 max-w-xs`}>
                           <div className="text-[14px] font-semibold text-ios-label">{tx.item_name}</div>
                           {tx.description && (
                             <div className="text-[12px] text-ios-secondary mt-0.5 line-clamp-2">

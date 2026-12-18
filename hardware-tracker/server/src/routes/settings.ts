@@ -142,28 +142,29 @@ export function createSettingsRouter(db: DatabaseSync): Router {
 
       if (Array.isArray(data.transactions)) {
         const s = db.prepare(
-          'INSERT INTO transactions (id, item_name, category, quantity, cost, sold_price, purchase_date, sold_date, vendor, status, description, linked_node_id, linked_component_id, custom_fields, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          'INSERT INTO transactions (id, item_name, category, quantity, cost, sold_price, purchase_date, sold_date, vendor, status, description, linked_node_id, linked_component_id, custom_fields, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
-        for (const row of data.transactions) {
+        data.transactions.forEach((row: Record<string, unknown>, idx: number) => {
           s.run(
-            row.id,
-            row.item_name,
-            row.category ?? 'Server / PC',
-            row.quantity ?? 1,
-            row.cost ?? 0,
-            row.sold_price ?? null,
-            row.purchase_date ?? '',
-            row.sold_date ?? '',
-            row.vendor ?? '',
-            row.status ?? 'Owned',
-            row.description ?? '',
-            row.linked_node_id ?? null,
-            row.linked_component_id ?? null,
+            String(row.id),
+            String(row.item_name ?? ''),
+            String(row.category ?? 'Server / PC'),
+            Number(row.quantity ?? 1),
+            Number(row.cost ?? 0),
+            row.sold_price !== undefined && row.sold_price !== null ? Number(row.sold_price) : null,
+            String(row.purchase_date ?? ''),
+            String(row.sold_date ?? ''),
+            String(row.vendor ?? ''),
+            String(row.status ?? 'Owned'),
+            String(row.description ?? ''),
+            typeof row.linked_node_id === 'string' ? row.linked_node_id : null,
+            typeof row.linked_component_id === 'string' ? row.linked_component_id : null,
             typeof row.custom_fields === 'string' ? row.custom_fields : JSON.stringify(row.custom_fields ?? []),
-            row.created_at,
-            row.updated_at
+            typeof row.sort_order === 'number' ? row.sort_order : idx,
+            String(row.created_at ?? new Date().toISOString()),
+            String(row.updated_at ?? new Date().toISOString())
           );
-        }
+        });
       }
 
       if (Array.isArray(data.drives)) {

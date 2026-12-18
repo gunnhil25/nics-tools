@@ -71,6 +71,11 @@ export const api = {
   updateTransaction: (id: string, data: Partial<Transaction>) =>
     request<Transaction>(`/api/transactions/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteTransaction: (id: string) => request<void>(`/api/transactions/${id}`, { method: 'DELETE' }),
+  reorderTransactions: (orderedIds: string[]) =>
+    request<{ ok: boolean }>('/api/transactions/reorder', {
+      method: 'POST',
+      body: JSON.stringify({ orderedIds }),
+    }),
 
   // Drives & SMART
   getDrives: () => request<StorageDrive[]>('/api/drives'),

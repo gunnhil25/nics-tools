@@ -243,4 +243,25 @@ describe('Hardware Tracker API', () => {
     expect(relinkRes.body.linked_transactions).toHaveLength(1);
     expect(relinkRes.body.linked_transactions[0].item_name).toBe('AMD Ryzen 5 5600X CPU');
   });
+
+  it('assigns sequential sort_order to new transactions and persists reordering', async () => {
+    const t1 = await request(app).post('/api/transactions').send({ item_name: 'First Item', cost: 10 });
+    const t2 = await request(app).post('/api/transactions').send({ item_name: 'Second Item', cost: 20 });
+    const t3 = await request(app).post('/api/transactions').send({ item_name: 'Third Item', cost: 30 });
+    expect(t1.body.sort_order).toBe(0);
+    expect(t2.body.sort_order).toBe(1);
+    expect(t3.body.sort_order).toBe(2);
+
+    const reorderRes = await request(app)
+      .post('/api/transactions/reorder')
+      .send({ orderedIds: [t3.body.id, t1.body.id, t2.body.id] });
+    expect(reorderRes.status).toBe(200);
+
+    const listRes = await request(app).get('/api/transactions');
+    expect(listRes.body.map((t: { item_name: string }) => t.item_name)).toEqual([
+      'Third Item',
+      'First Item',
+      'Second Item',
+    ]);
+  });
 });

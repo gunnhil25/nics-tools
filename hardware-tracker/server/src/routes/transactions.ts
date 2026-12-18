@@ -21,6 +21,7 @@ interface TransactionRow {
   linked_component_category?: string | null;
   linked_component_spec?: string | null;
   custom_fields: string;
+  sort_order: number;
   created_at: string;
   updated_at: string;
 }
@@ -47,7 +48,7 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
 
   router.get('/', (_req, res) => {
     const rows = db
-      .prepare(`${SELECT_TX_JOINED} ORDER BY t.purchase_date DESC, t.created_at DESC`)
+      .prepare(`${SELECT_TX_JOINED} ORDER BY t.sort_order ASC, t.created_at ASC`)
       .all() as unknown as TransactionRow[];
     res.json(rows.map(formatTx));
   });
@@ -76,6 +77,7 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
+    const maxOrder = db.prepare('SELECT COALESCE(MAX(sort_order), -1) as m FROM transactions').get() as { m: number };
     const parsedSold = sold_price === null || sold_price === undefined || sold_price === '' ? null : Number(sold_price);
     const derivedStatus =
       typeof status === 'string' && status.trim()
@@ -93,8 +95,8 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
     db.prepare(`
       INSERT INTO transactions (
         id, item_name, category, quantity, cost, sold_price, purchase_date, sold_date,
-        vendor, status, description, linked_node_id, linked_component_id, custom_fields, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        vendor, status, description, linked_node_id, linked_component_id, custom_fields, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       item_name.trim(),
@@ -110,6 +112,7 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
       nodeId,
       compId,
       JSON.stringify(Array.isArray(custom_fields) ? custom_fields : []),
+      maxOrder.m + 1,
       now,
       now
     );
@@ -202,6 +205,23 @@ export function createTransactionsRouter(db: DatabaseSync): Router {
       return;
     }
     res.status(204).end();
+  });
+
+  router.post('/reorder', (req, res) => {
+    const { orderedIds } = req.body ?? {};
+    if (!Array.isArray(orderedIds)) {
+      res.status(400).json({ error: 'orderedIds array is required' });
+      return;
+    }
+
+    const stmt = db.prepare('UPDATE transactions SET sort_order = ? WHERE id = ?');
+    orderedIds.forEach((txId, index) => {
+      if (typeof txId === 'string') {
+        stmt.run(index, txId);
+      }
+    });
+
+    res.json({ ok: true });
   });
 
   return router;
