@@ -22,7 +22,7 @@ export function createDashboardRouter(db: DatabaseSync): Router {
       .prepare(`
         SELECT
           COUNT(*) as total_items,
-          COALESCE(SUM(cost * quantity), 0) as total_spent,
+          COALESCE(SUM(cost), 0) as total_spent,
           COALESCE(SUM(COALESCE(sold_price, 0)), 0) as total_sold
         FROM transactions
       `)

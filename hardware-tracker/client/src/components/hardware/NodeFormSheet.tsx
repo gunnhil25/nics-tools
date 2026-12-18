@@ -202,7 +202,7 @@ export const NodeFormSheet: React.FC<NodeFormSheetProps> = ({
                     className="flex items-center justify-between rounded-[10px] bg-ios-fill/60 px-3 py-2 text-[13px]"
                   >
                     <span className="truncate font-medium text-ios-label">
-                      {tx.item_name} — {formatCurrency(tx.cost * tx.quantity)}
+                      {tx.item_name} — {formatCurrency(tx.cost)}
                     </span>
                     <button
                       type="button"
@@ -227,7 +227,7 @@ export const NodeFormSheet: React.FC<NodeFormSheetProps> = ({
                 .filter((tx) => tx.linked_node_id !== initialNode.id)
                 .map((tx) => ({
                   value: tx.id,
-                  label: `${tx.item_name} — ${formatCurrency(tx.cost * tx.quantity)}`,
+                  label: `${tx.item_name} — ${formatCurrency(tx.cost)}`,
                   sublabel: [tx.purchase_date, tx.vendor].filter(Boolean).join(' · ') || undefined,
                 }))}
             />

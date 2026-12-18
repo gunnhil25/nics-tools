@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { CustomFieldItem, HardwareNode, Transaction } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
 import { IOSSelect } from '../ios/IOSSelect';
+import { IOSSegmentedControl } from '../ios/IOSSegmentedControl';
 import { CreatableSelect } from '../ios/CreatableSelect';
 import { CustomFieldsEditor } from '../ios/CustomFieldsEditor';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -21,11 +22,12 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
   onClose,
   onSave,
 }) => {
-  const { settings } = useSettings();
+  const { settings, formatCurrency } = useSettings();
   const [itemName, setItemName] = useState('');
   const [category, setCategory] = useState('Server / PC');
   const [quantity, setQuantity] = useState(1);
   const [cost, setCost] = useState('');
+  const [costMode, setCostMode] = useState<'total' | 'unit'>('total');
   const [soldPrice, setSoldPrice] = useState('');
   const [purchaseDate, setPurchaseDate] = useState('');
   const [soldDate, setSoldDate] = useState('');
@@ -44,6 +46,7 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
       setCategory(initialTx.category);
       setQuantity(initialTx.quantity || 1);
       setCost(String(initialTx.cost ?? ''));
+      setCostMode('total');
       setSoldPrice(initialTx.sold_price !== null && initialTx.sold_price !== undefined ? String(initialTx.sold_price) : '');
       setPurchaseDate(initialTx.purchase_date);
       setSoldDate(initialTx.sold_date);
@@ -58,6 +61,7 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
       setCategory('Server / PC');
       setQuantity(1);
       setCost('');
+      setCostMode('total');
       setSoldPrice('');
       setPurchaseDate(new Date().toISOString().slice(0, 10));
       setSoldDate('');
@@ -75,15 +79,29 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
     [nodes, linkedNodeId]
   );
 
+  const handleCostModeChange = (nextMode: 'total' | 'unit') => {
+    if (nextMode === costMode) return;
+    const num = Number(cost);
+    const qty = Math.max(1, quantity);
+    if (cost.trim() !== '' && !Number.isNaN(num) && qty > 1) {
+      const converted = nextMode === 'unit' ? num / qty : num * qty;
+      setCost(String(Math.round(converted * 100) / 100));
+    }
+    setCostMode(nextMode);
+  };
+
   const handleSubmit = async () => {
     if (!itemName.trim()) return;
     setSaving(true);
+    const qty = Math.max(1, quantity);
+    const rawCost = Number(cost) || 0;
+    const finalTotalCost = costMode === 'unit' ? Math.round(rawCost * qty * 100) / 100 : rawCost;
     try {
       await onSave({
         item_name: itemName.trim(),
         category,
-        quantity: Math.max(1, quantity),
-        cost: Number(cost) || 0,
+        quantity: qty,
+        cost: finalTotalCost,
         sold_price: soldPrice.trim() === '' ? null : Number(soldPrice),
         purchase_date: purchaseDate,
         sold_date: soldDate,
@@ -140,7 +158,7 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
             <div>
               <label className="block text-[12px] font-medium text-ios-secondary mb-1">
                 Quantity
@@ -154,9 +172,20 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[12px] font-medium text-ios-secondary mb-1">
-                Unit Cost ({settings.currency_symbol})
-              </label>
+              <div className="flex items-center justify-between gap-1 mb-1">
+                <label className="block text-[12px] font-medium text-ios-secondary">
+                  {costMode === 'total' ? 'Total Cost' : 'Unit Cost'} ({settings.currency_symbol})
+                </label>
+                <IOSSegmentedControl
+                  value={costMode}
+                  onChange={handleCostModeChange}
+                  className="scale-90 origin-right"
+                  options={[
+                    { value: 'total', label: 'Total' },
+                    { value: 'unit', label: 'Per Unit' },
+                  ]}
+                />
+              </div>
               <input
                 type="number"
                 step="0.01"
@@ -165,6 +194,13 @@ export const TransactionFormSheet: React.FC<TransactionFormSheetProps> = ({
                 placeholder="0.00"
                 className="w-full rounded-[12px] bg-ios-fill px-3.5 py-2.5 text-[15px] tabular-nums text-ios-label focus:outline-none focus:ring-2 focus:ring-ios-blue"
               />
+              {quantity > 1 && Number(cost) > 0 && (
+                <div className="mt-1 text-[11px] text-ios-secondary tabular-nums">
+                  {costMode === 'total'
+                    ? `≈ ${formatCurrency(Number(cost) / quantity)} each`
+                    : `Total: ${formatCurrency(Number(cost) * quantity)}`}
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-[12px] font-medium text-ios-secondary mb-1">

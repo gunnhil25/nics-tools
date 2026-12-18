@@ -76,7 +76,7 @@ function formatNode(n: NodeRow, components: ComponentRow[], allLinkedTx: LinkedT
 
   let totalLinkedCost = 0;
   for (const tx of uniqueNodeTx.values()) {
-    totalLinkedCost += (tx.cost || 0) * (tx.quantity || 1);
+    totalLinkedCost += tx.cost || 0;
   }
 
   return {
@@ -232,7 +232,8 @@ export function createNodesRouter(db: DatabaseSync): Router {
       return;
     }
 
-    const { category, model_spec, summary, quantity, custom_fields, linked_transaction_id } = req.body ?? {};
+    const { category, model_spec, summary, quantity, custom_fields, linked_transaction_id, linked_transaction_ids } =
+      req.body ?? {};
     if (!category || typeof category !== 'string' || !category.trim()) {
       res.status(400).json({ error: 'Component category is required' });
       return;
@@ -260,7 +261,14 @@ export function createNodesRouter(db: DatabaseSync): Router {
       now
     );
 
-    if (typeof linked_transaction_id === 'string' && linked_transaction_id.trim()) {
+    if (Array.isArray(linked_transaction_ids)) {
+      const linkStmt = db.prepare('UPDATE transactions SET linked_node_id = ?, linked_component_id = ? WHERE id = ?');
+      for (const txId of linked_transaction_ids) {
+        if (typeof txId === 'string' && txId.trim()) {
+          linkStmt.run(req.params.id, id, txId.trim());
+        }
+      }
+    } else if (typeof linked_transaction_id === 'string' && linked_transaction_id.trim()) {
       db.prepare('UPDATE transactions SET linked_node_id = ?, linked_component_id = ? WHERE id = ?').run(
         req.params.id,
         id,
@@ -285,7 +293,8 @@ export function createNodesRouter(db: DatabaseSync): Router {
       return;
     }
 
-    const { category, model_spec, summary, quantity, custom_fields, linked_transaction_id } = req.body ?? {};
+    const { category, model_spec, summary, quantity, custom_fields, linked_transaction_id, linked_transaction_ids } =
+      req.body ?? {};
     const now = new Date().toISOString();
 
     db.prepare(`
@@ -302,7 +311,15 @@ export function createNodesRouter(db: DatabaseSync): Router {
       req.params.id
     );
 
-    if (linked_transaction_id !== undefined) {
+    if (Array.isArray(linked_transaction_ids)) {
+      db.prepare('UPDATE transactions SET linked_component_id = NULL WHERE linked_component_id = ?').run(req.params.id);
+      const linkStmt = db.prepare('UPDATE transactions SET linked_node_id = ?, linked_component_id = ? WHERE id = ?');
+      for (const txId of linked_transaction_ids) {
+        if (typeof txId === 'string' && txId.trim()) {
+          linkStmt.run(existing.node_id, req.params.id, txId.trim());
+        }
+      }
+    } else if (linked_transaction_id !== undefined) {
       db.prepare('UPDATE transactions SET linked_component_id = NULL WHERE linked_component_id = ?').run(req.params.id);
       if (typeof linked_transaction_id === 'string' && linked_transaction_id.trim()) {
         db.prepare('UPDATE transactions SET linked_node_id = ?, linked_component_id = ? WHERE id = ?').run(

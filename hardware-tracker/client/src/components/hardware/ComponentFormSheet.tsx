@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import type { CustomFieldItem, NodeComponent, Transaction } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
 import { IOSSelect } from '../ios/IOSSelect';
@@ -12,7 +13,9 @@ interface ComponentFormSheetProps {
   initialComponent: NodeComponent | null;
   transactions: Transaction[];
   onClose: () => void;
-  onSave: (payload: Partial<NodeComponent> & { linked_transaction_id?: string | null }) => Promise<void>;
+  onSave: (
+    payload: Partial<NodeComponent> & { linked_transaction_ids?: string[] }
+  ) => Promise<void>;
 }
 
 export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
@@ -28,7 +31,7 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
   const [modelSpec, setModelSpec] = useState('');
   const [summary, setSummary] = useState('');
   const [quantity, setQuantity] = useState(1);
-  const [linkedTxId, setLinkedTxId] = useState('');
+  const [linkedTxIds, setLinkedTxIds] = useState<string[]>([]);
   const [customFields, setCustomFields] = useState<CustomFieldItem[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -39,14 +42,14 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
       setModelSpec(initialComponent.model_spec);
       setSummary(initialComponent.summary);
       setQuantity(initialComponent.quantity || 1);
-      setLinkedTxId(initialComponent.linked_transactions?.[0]?.id ?? '');
+      setLinkedTxIds(initialComponent.linked_transactions?.map((t) => t.id) ?? []);
       setCustomFields(initialComponent.custom_fields ?? []);
     } else {
       setCategory('CPU');
       setModelSpec('');
       setSummary('');
       setQuantity(1);
-      setLinkedTxId('');
+      setLinkedTxIds([]);
       setCustomFields([]);
     }
   }, [open, initialComponent]);
@@ -60,7 +63,7 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
         model_spec: modelSpec.trim(),
         summary: summary.trim(),
         quantity: Math.max(1, quantity),
-        linked_transaction_id: linkedTxId || null,
+        linked_transaction_ids: linkedTxIds,
         custom_fields: customFields.filter((f) => f.key.trim() || f.value.trim()),
       });
       onClose();
@@ -130,19 +133,71 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
           </div>
         </div>
 
-        <div className="ios-card p-4 space-y-2">
-          <label className="block text-[12px] font-semibold uppercase tracking-wider text-ios-secondary">
-            Linked Purchase Record
-          </label>
+        <div className="ios-card p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="block text-[12px] font-semibold uppercase tracking-wider text-ios-secondary">
+              Linked Purchase Records
+            </label>
+            {linkedTxIds.length > 0 && (
+              <span className="text-[12px] font-semibold tabular-nums text-ios-green">
+                Total:{' '}
+                {formatCurrency(
+                  transactions
+                    .filter((t) => linkedTxIds.includes(t.id))
+                    .reduce((sum, t) => sum + t.cost, 0)
+                )}
+              </span>
+            )}
+          </div>
+
+          {linkedTxIds.length > 0 && (
+            <div className="space-y-1.5">
+              {linkedTxIds.map((id) => {
+                const tx = transactions.find((t) => t.id === id);
+                if (!tx) return null;
+                return (
+                  <div
+                    key={id}
+                    className="flex items-center justify-between rounded-[10px] bg-ios-fill/60 px-3 py-2 text-[13px]"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-medium text-ios-label truncate block">
+                        {tx.item_name} — {formatCurrency(tx.cost)}
+                      </span>
+                      {(tx.purchase_date || tx.vendor) && (
+                        <span className="text-[11px] text-ios-secondary">
+                          {[tx.purchase_date, tx.vendor].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLinkedTxIds((prev) => prev.filter((x) => x !== id))}
+                      className="ml-2 rounded p-1 text-ios-secondary hover:text-ios-red"
+                      title="Unlink purchase"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <IOSSelect
             searchable
-            value={linkedTxId}
-            onChange={setLinkedTxId}
-            options={[
-              { value: '', label: 'Not linked to a purchase' },
-              ...transactions.map((tx) => ({
+            value=""
+            placeholder="+ Link a purchase record…"
+            onChange={(val) => {
+              if (val && !linkedTxIds.includes(val)) {
+                setLinkedTxIds((prev) => [...prev, val]);
+              }
+            }}
+            options={transactions
+              .filter((tx) => !linkedTxIds.includes(tx.id))
+              .map((tx) => ({
                 value: tx.id,
-                label: `${tx.item_name} — ${formatCurrency(tx.cost * tx.quantity)}`,
+                label: `${tx.item_name} — ${formatCurrency(tx.cost)}`,
                 sublabel: [
                   tx.purchase_date,
                   tx.vendor,
@@ -150,8 +205,7 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
                 ]
                   .filter(Boolean)
                   .join(' · '),
-              })),
-            ]}
+              }))}
           />
         </div>
 

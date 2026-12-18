@@ -199,10 +199,46 @@ describe('Hardware Tracker API', () => {
     expect(unlinkRes.status).toBe(200);
     expect(unlinkRes.body.linked_transactions).toHaveLength(0);
 
-    // 3. Re-link from Active Hardware component side
+    // 3. Re-link from Active Hardware component side with multiple purchases (e.g. 2 RAM pairs)
+    const tx2Res = await request(app)
+      .post('/api/transactions')
+      .send({
+        item_name: 'Corsair Vengeance 16GB Pair #1',
+        category: 'Memory',
+        cost: 179,
+        quantity: 2,
+      });
+    const tx3Res = await request(app)
+      .post('/api/transactions')
+      .send({
+        item_name: 'Corsair Vengeance 16GB Pair #2',
+        category: 'Memory',
+        cost: 169,
+        quantity: 2,
+      });
+    expect(tx2Res.status).toBe(201);
+    expect(tx3Res.status).toBe(201);
+
+    const ramComp = await request(app)
+      .post(`/api/nodes/${nodeId}/components`)
+      .send({
+        category: 'RAM',
+        model_spec: '4x8GB Corsair Vengeance DDR4',
+        summary: '32GB',
+        quantity: 4,
+        linked_transaction_ids: [tx2Res.body.id, tx3Res.body.id],
+      });
+    expect(ramComp.status).toBe(201);
+    expect(ramComp.body.linked_transactions).toHaveLength(2);
+
+    const dashRes = await request(app).get('/api/dashboard');
+    expect(dashRes.status).toBe(200);
+    // 210 + 179 + 169 = 558 (cost is stored as Total Cost, not multiplied by quantity)
+    expect(dashRes.body.financials.total_spent).toBe(558);
+
     const relinkRes = await request(app)
       .put(`/api/components/${compId}`)
-      .send({ linked_transaction_id: txRes.body.id });
+      .send({ linked_transaction_ids: [txRes.body.id] });
     expect(relinkRes.status).toBe(200);
     expect(relinkRes.body.linked_transactions).toHaveLength(1);
     expect(relinkRes.body.linked_transactions[0].item_name).toBe('AMD Ryzen 5 5600X CPU');

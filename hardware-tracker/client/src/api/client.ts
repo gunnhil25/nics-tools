@@ -47,9 +47,15 @@ export const api = {
       body: JSON.stringify({ orderedIds }),
     }),
 
-  createComponent: (nodeId: string, data: Partial<NodeComponent> & { linked_transaction_id?: string | null }) =>
+  createComponent: (
+    nodeId: string,
+    data: Partial<NodeComponent> & { linked_transaction_id?: string | null; linked_transaction_ids?: string[] }
+  ) =>
     request<NodeComponent>(`/api/nodes/${nodeId}/components`, { method: 'POST', body: JSON.stringify(data) }),
-  updateComponent: (id: string, data: Partial<NodeComponent> & { linked_transaction_id?: string | null }) =>
+  updateComponent: (
+    id: string,
+    data: Partial<NodeComponent> & { linked_transaction_id?: string | null; linked_transaction_ids?: string[] }
+  ) =>
     request<NodeComponent>(`/api/components/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteComponent: (id: string) => request<void>(`/api/components/${id}`, { method: 'DELETE' }),
   reorderComponents: (nodeId: string, orderedIds: string[]) =>

@@ -148,7 +148,10 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
   };
 
   const handleSaveComponent = async (
-    payload: Partial<NodeComponent> & { linked_transaction_id?: string | null }
+    payload: Partial<NodeComponent> & {
+      linked_transaction_id?: string | null;
+      linked_transaction_ids?: string[];
+    }
   ) => {
     if (!compSheetNode) return;
     if (editingComp) {
@@ -563,17 +566,27 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
                                   ) : (
                                     <span className="text-ios-tertiary text-[13px]">—</span>
                                   )}
-                                  {comp.linked_transactions?.map((tx) => (
-                                    <button
-                                      key={tx.id}
-                                      type="button"
-                                      onClick={() => onOpenHistory?.()}
-                                      title={`${tx.item_name} · ${tx.purchase_date || 'No date'}`}
-                                      className="inline-flex items-center gap-1 rounded-[8px] bg-ios-green/15 px-2 py-1 text-[12px] font-semibold tabular-nums text-ios-green hover:bg-ios-green/25 ios-press"
-                                    >
-                                      {formatCurrency(tx.cost * tx.quantity)}
-                                    </button>
-                                  ))}
+                                  {comp.linked_transactions && comp.linked_transactions.length > 0 && (() => {
+                                    const sum = comp.linked_transactions.reduce((acc, t) => acc + t.cost, 0);
+                                    const tooltip = comp.linked_transactions
+                                      .map((t) => `${t.item_name} (${formatCurrency(t.cost)}${t.purchase_date ? ` · ${t.purchase_date}` : ''})`)
+                                      .join('\n');
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={() => onOpenHistory?.()}
+                                        title={tooltip}
+                                        className="inline-flex items-center gap-1 rounded-[8px] bg-ios-green/15 px-2 py-1 text-[12px] font-semibold tabular-nums text-ios-green hover:bg-ios-green/25 ios-press"
+                                      >
+                                        <span>{formatCurrency(sum)}</span>
+                                        {comp.linked_transactions.length > 1 && (
+                                          <span className="text-[10px] opacity-80">
+                                            ({comp.linked_transactions.length})
+                                          </span>
+                                        )}
+                                      </button>
+                                    );
+                                  })()}
                                 </div>
                               </td>
                               <td className={`${compact ? 'py-2' : 'py-3'} pl-3 pr-5 align-middle text-right`}>

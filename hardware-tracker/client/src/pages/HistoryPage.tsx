@@ -98,12 +98,12 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
         case 'quantity':
           return (a.quantity - b.quantity) * mult;
         case 'cost':
-          return (a.cost * a.quantity - b.cost * b.quantity) * mult;
+          return (a.cost - b.cost) * mult;
         case 'sold_price':
           return ((a.sold_price ?? -1) - (b.sold_price ?? -1)) * mult;
         case 'net': {
-          const netA = a.cost * a.quantity - (a.sold_price ?? 0);
-          const netB = b.cost * b.quantity - (b.sold_price ?? 0);
+          const netA = a.cost - (a.sold_price ?? 0);
+          const netB = b.cost - (b.sold_price ?? 0);
           return (netA - netB) * mult;
         }
         case 'purchase_date':
@@ -117,7 +117,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
     let spent = 0;
     let sold = 0;
     for (const i of filteredAndSorted) {
-      spent += i.cost * i.quantity;
+      spent += i.cost;
       sold += i.sold_price ?? 0;
     }
     return { spent, sold, net: spent - sold, count: filteredAndSorted.length };
@@ -281,7 +281,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
                 </thead>
                 <tbody className="divide-y divide-ios-separator">
                   {filteredAndSorted.map((tx) => {
-                    const totalCost = tx.cost * tx.quantity;
+                    const totalCost = tx.cost;
                     const net = totalCost - (tx.sold_price ?? 0);
                     return (
                       <tr key={tx.id} className="group hover:bg-ios-fill/35 transition-colors">
@@ -320,7 +320,12 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onDataChanged, onJumpT
                           {tx.quantity}
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-right text-[14px] font-medium tabular-nums text-ios-label`}>
-                          {formatCurrency(totalCost)}
+                          <div>{formatCurrency(totalCost)}</div>
+                          {tx.quantity > 1 && totalCost > 0 && (
+                            <div className="text-[11px] font-normal text-ios-secondary">
+                              {formatCurrency(totalCost / tx.quantity)} / ea
+                            </div>
+                          )}
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} px-3 text-right text-[14px] font-medium tabular-nums text-ios-green`}>
                           {tx.sold_price !== null ? formatCurrency(tx.sold_price) : '—'}
