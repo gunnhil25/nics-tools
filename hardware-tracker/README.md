@@ -1,6 +1,6 @@
 # Hardware Tracker
 
-An Apple iOS / iPadOS-inspired homelab hardware inventory, storage & SMART health monitor, purchase/sold history ledger, and upgrade wishlist web app.
+A self-hosted homelab hardware inventory, storage & SMART health monitor, purchase/sold history ledger, and upgrade wishlist web app.
 
 ## Features
 
