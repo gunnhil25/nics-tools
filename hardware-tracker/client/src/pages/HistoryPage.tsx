@@ -1,14 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Edit3, GripVertical, HardDrive, Link2, Plus, Receipt, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronRight,
+  Edit3,
+  GripVertical,
+  HardDrive,
+  Link2,
+  Package,
+  Plus,
+  Receipt,
+  Trash2,
+} from 'lucide-react';
 import { api } from '../api/client';
-import type { HardwareNode, StorageDrive, Transaction } from '../types';
+import type { HardwareNode, StorageDrive, Transaction, TransactionSubitem } from '../types';
 import { useSettings } from '../contexts/SettingsContext';
 import { useToast } from '../contexts/ToastContext';
 import { PageHeader } from '../components/layout/PageHeader';
 import { IOSBadge } from '../components/ios/IOSBadge';
 import { IOSConfirmDialog } from '../components/ios/IOSConfirmDialog';
 import { IOSSelect } from '../components/ios/IOSSelect';
+import { IOSSegmentedControl } from '../components/ios/IOSSegmentedControl';
 import { TransactionFormSheet } from '../components/history/TransactionFormSheet';
+import { SubitemFormSheet } from '../components/history/SubitemFormSheet';
 import { DriveFormSheet } from '../components/drives/DriveFormSheet';
 
 type SortKey =
@@ -83,6 +99,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [viewMode, setViewMode] = useState<'all' | 'bundles' | 'spares'>('all');
+  const [expandedBundles, setExpandedBundles] = useState<Record<string, boolean>>({});
   const [sortKey, setSortKey] = useState<SortKey>('sort_order');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
@@ -94,6 +112,9 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Transaction | null>(null);
   const [drivePrefill, setDrivePrefill] = useState<Partial<StorageDrive> | null>(null);
+  const [subitemParentTx, setSubitemParentTx] = useState<Transaction | null>(null);
+  const [editingSubitem, setEditingSubitem] = useState<TransactionSubitem | null>(null);
+  const [confirmDeleteSub, setConfirmDeleteSub] = useState<TransactionSubitem | null>(null);
 
   const { formatCurrency, getOptionsForScope, getOptionColor, settings } = useSettings();
   const { showToast } = useToast();
@@ -141,20 +162,38 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
 
   const filteredAndSorted = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const isSpareSubitem = (s: TransactionSubitem) =>
+      s.status === 'Owned' && !s.linked_node_id && (s.linked_drives?.length ?? 0) === 0;
+    const isSpareTx = (tx: Transaction) => {
+      const subs = tx.subitems ?? [];
+      if (subs.length > 0) return subs.some(isSpareSubitem);
+      return tx.status === 'Owned' && !tx.linked_node_id && (tx.linked_drives?.length ?? 0) === 0;
+    };
+
     const list = items.filter((item) => {
       if (categoryFilter !== 'All' && item.category !== categoryFilter) return false;
       if (statusFilter !== 'All' && item.status !== statusFilter) return false;
+      if (viewMode === 'bundles' && (item.subitems?.length ?? 0) === 0) return false;
+      if (viewMode === 'spares' && !isSpareTx(item)) return false;
       if (!q) return true;
       return (
         item.item_name.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.vendor.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
+        item.category.toLowerCase().includes(q) ||
+        (item.subitems ?? []).some(
+          (s) =>
+            s.name.toLowerCase().includes(q) ||
+            s.category.toLowerCase().includes(q) ||
+            (s.linked_node_name ?? '').toLowerCase().includes(q)
+        )
       );
     });
 
     const mult = sortDir === 'asc' ? 1 : -1;
     return [...list].sort((a, b) => {
+      const soldA = a.effective_sold_price ?? a.sold_price;
+      const soldB = b.effective_sold_price ?? b.sold_price;
       switch (sortKey) {
         case 'item_name':
           return a.item_name.localeCompare(b.item_name) * mult;
@@ -167,10 +206,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
         case 'cost':
           return (a.cost - b.cost) * mult;
         case 'sold_price':
-          return ((a.sold_price ?? -1) - (b.sold_price ?? -1)) * mult;
+          return ((soldA ?? -1) - (soldB ?? -1)) * mult;
         case 'net': {
-          const netA = a.cost - (a.sold_price ?? 0);
-          const netB = b.cost - (b.sold_price ?? 0);
+          const netA = a.cost - (soldA ?? 0);
+          const netB = b.cost - (soldB ?? 0);
           return (netA - netB) * mult;
         }
         case 'purchase_date':
@@ -180,14 +219,14 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
           return ((a.sort_order ?? 0) - (b.sort_order ?? 0)) * mult;
       }
     });
-  }, [items, search, categoryFilter, statusFilter, sortKey, sortDir]);
+  }, [items, search, categoryFilter, statusFilter, viewMode, sortKey, sortDir]);
 
   const totals = useMemo(() => {
     let spent = 0;
     let sold = 0;
     for (const i of filteredAndSorted) {
       spent += i.cost;
-      sold += i.sold_price ?? 0;
+      sold += i.effective_sold_price ?? i.sold_price ?? 0;
     }
     return { spent, sold, net: spent - sold, count: filteredAndSorted.length };
   }, [filteredAndSorted]);
@@ -208,6 +247,29 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
   const handleCreateDriveFromTx = async (payload: Partial<StorageDrive>) => {
     await api.createDrive(payload);
     showToast('Added to Mass Storage Drives');
+    await load();
+    onDataChanged();
+  };
+
+  const handleSaveSubitem = async (payload: Partial<TransactionSubitem>) => {
+    if (!subitemParentTx) return;
+    if (editingSubitem) {
+      await api.updateSubitem(editingSubitem.id, payload);
+      showToast('Included part updated');
+    } else {
+      await api.createSubitem(subitemParentTx.id, payload);
+      setExpandedBundles((p) => ({ ...p, [subitemParentTx.id]: true }));
+      showToast('Included part added');
+    }
+    await load();
+    onDataChanged();
+  };
+
+  const handleDeleteSubitem = async () => {
+    if (!confirmDeleteSub) return;
+    await api.deleteSubitem(confirmDeleteSub.id);
+    setConfirmDeleteSub(null);
+    showToast('Included part deleted');
     await load();
     onDataChanged();
   };
@@ -322,6 +384,16 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
 
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-2.5">
+          <IOSSegmentedControl
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'bundles', label: 'Bundles' },
+              { value: 'spares', label: 'Spares (Unassigned)' },
+            ]}
+          />
+
           <IOSSelect
             pill
             value={categoryFilter}
@@ -390,13 +462,23 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                 <tbody className="divide-y divide-ios-separator">
                   {filteredAndSorted.map((tx) => {
                     const totalCost = tx.cost;
-                    const net = totalCost - (tx.sold_price ?? 0);
+                    const effectiveSold = tx.effective_sold_price ?? tx.sold_price;
+                    const net = totalCost - (effectiveSold ?? 0);
                     const rowNum = rowNumberMap.get(tx.id) ?? 0;
                     const isDragging = draggingId === tx.id;
                     const isDragOver = dragOverId === tx.id && draggingId !== tx.id;
+                    const subitems = tx.subitems ?? [];
+                    const hasSubs = subitems.length > 0;
+                    const isExpanded = !!expandedBundles[tx.id] || viewMode === 'spares';
+                    const isStandaloneSpare =
+                      !hasSubs &&
+                      tx.status === 'Owned' &&
+                      !tx.linked_node_id &&
+                      (tx.linked_drives?.length ?? 0) === 0;
+
                     return (
+                      <React.Fragment key={tx.id}>
                       <tr
-                        key={tx.id}
                         draggable={dragReadyId === tx.id}
                         onDragStart={(e) => {
                           setDraggingId(tx.id);
@@ -449,6 +531,28 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                             <div className="text-[11px] text-ios-tertiary mt-0.5">{tx.vendor}</div>
                           )}
                           <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {hasSubs && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedBundles((p) => ({ ...p, [tx.id]: !p[tx.id] }))
+                                }
+                                className="inline-flex items-center gap-1 rounded-full bg-ios-indigo/15 px-2.5 py-0.5 text-[11px] font-semibold text-ios-indigo hover:bg-ios-indigo/25 ios-press"
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown className="h-3 w-3" />
+                                ) : (
+                                  <ChevronRight className="h-3 w-3" />
+                                )}
+                                <Package className="h-3 w-3" />
+                                <span>{subitems.length} {subitems.length === 1 ? 'part' : 'parts'}</span>
+                              </button>
+                            )}
+                            {isStandaloneSpare && (
+                              <span className="inline-flex items-center rounded-full bg-ios-orange/15 px-2.5 py-0.5 text-[11px] font-medium text-ios-orange">
+                                Spare
+                              </span>
+                            )}
                             {tx.linked_node_id && tx.linked_node_name && (
                               <button
                                 type="button"
@@ -498,7 +602,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                           )}
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} px-4 text-right text-[14px] font-medium tabular-nums text-ios-green whitespace-nowrap`}>
-                          {tx.sold_price !== null ? formatCurrency(tx.sold_price) : '—'}
+                          {effectiveSold !== null ? formatCurrency(effectiveSold) : '—'}
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} px-4 text-right text-[14px] font-semibold tabular-nums text-ios-label whitespace-nowrap`}>
                           {formatCurrency(net)}
@@ -515,6 +619,18 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                         </td>
                         <td className={`${compact ? 'py-2' : 'py-3'} pl-4 pr-5 text-right whitespace-nowrap`}>
                           <div className="inline-flex items-center gap-1 opacity-75 group-hover:opacity-100">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSubitemParentTx(tx);
+                                setEditingSubitem(null);
+                              }}
+                              className="rounded p-1.5 text-ios-indigo hover:bg-ios-indigo/10"
+                              title="Add included part (bundle)"
+                              aria-label="Add included part"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => setDrivePrefill(inferDrivePrefill(tx))}
@@ -546,6 +662,122 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                           </div>
                         </td>
                       </tr>
+
+                      {/* Nested Bundle Included Parts */}
+                      {hasSubs && isExpanded && subitems.map((sub) => {
+                        const isSubSpare =
+                          sub.status === 'Owned' &&
+                          !sub.linked_node_id &&
+                          (sub.linked_drives?.length ?? 0) === 0;
+                        return (
+                          <tr key={sub.id} className="bg-ios-fill/25 hover:bg-ios-fill/40 transition-colors">
+                            <td className="py-2 pl-4 pr-2 text-right text-ios-tertiary text-[12px]">↳</td>
+                            <td className="py-2 px-4">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[13px] font-medium text-ios-label">{sub.name}</span>
+                                {sub.buyer_notes && (
+                                  <span className="text-[11px] text-ios-secondary">· {sub.buyer_notes}</span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                {sub.linked_node_id && sub.linked_node_name ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onJumpToNode?.(sub.linked_node_id!)}
+                                    className="inline-flex items-center gap-1 rounded-full bg-ios-blue/10 px-2 py-0.5 text-[11px] font-medium text-ios-blue hover:bg-ios-blue/15 ios-press"
+                                  >
+                                    <Link2 className="h-3 w-3" />
+                                    <span>
+                                      {sub.linked_node_name}
+                                      {sub.linked_component_category ? ` · ${sub.linked_component_category}` : ''}
+                                    </span>
+                                  </button>
+                                ) : isSubSpare ? (
+                                  <span className="inline-flex items-center rounded-full bg-ios-orange/15 px-2 py-0.5 text-[11px] font-medium text-ios-orange">
+                                    Spare / Unassigned
+                                  </span>
+                                ) : null}
+                                {sub.linked_drives && sub.linked_drives.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onJumpToDrives?.()}
+                                    className="inline-flex items-center gap-1 rounded-full bg-ios-purple/10 px-2 py-0.5 text-[11px] font-medium text-ios-purple hover:bg-ios-purple/15 ios-press"
+                                  >
+                                    <HardDrive className="h-3 w-3" />
+                                    <span>{sub.linked_drives.map((d) => d.name).join(', ')}</span>
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-2 px-4 whitespace-nowrap">
+                              <IOSBadge
+                                label={sub.category}
+                                color={getOptionColor('component_category', sub.category)}
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-right text-[13px] tabular-nums text-ios-secondary whitespace-nowrap">
+                              {sub.quantity}
+                            </td>
+                            <td className="py-2 px-4 text-right text-[12px] text-ios-tertiary whitespace-nowrap">
+                              Included
+                            </td>
+                            <td className="py-2 px-4 text-right text-[13px] font-medium tabular-nums text-ios-green whitespace-nowrap">
+                              {sub.sold_price !== null ? formatCurrency(sub.sold_price) : '—'}
+                            </td>
+                            <td className="py-2 px-4 text-right text-[12px] text-ios-tertiary whitespace-nowrap">—</td>
+                            <td className="py-2 px-4 text-[12px] tabular-nums text-ios-secondary whitespace-nowrap">
+                              {sub.sold_date || '—'}
+                            </td>
+                            <td className="py-2 px-4 whitespace-nowrap">
+                              <IOSBadge
+                                label={sub.status}
+                                color={getOptionColor('purchase_status', sub.status)}
+                                dot
+                              />
+                            </td>
+                            <td className="py-2 pl-4 pr-5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDrivePrefill({
+                                      ...inferDrivePrefill({ ...tx, item_name: sub.name }),
+                                      assigned_node_id: sub.linked_node_id,
+                                      linked_transaction_id: tx.id,
+                                      linked_subitem_id: sub.id,
+                                      description: `From ${tx.item_name}${sub.buyer_notes ? ` · ${sub.buyer_notes}` : ''}`,
+                                    })
+                                  }
+                                  className="rounded p-1 text-ios-purple hover:bg-ios-purple/10"
+                                  title="Add part to Mass Storage Drives"
+                                >
+                                  <HardDrive className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSubitemParentTx(tx);
+                                    setEditingSubitem(sub);
+                                  }}
+                                  className="rounded p-1 text-ios-secondary hover:bg-ios-fill hover:text-ios-label"
+                                  title="Edit part"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteSub(sub)}
+                                  className="rounded p-1 text-ios-red hover:bg-ios-red/10"
+                                  title="Delete part"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
@@ -573,12 +805,32 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
         onSave={handleCreateDriveFromTx}
       />
 
+      <SubitemFormSheet
+        open={!!subitemParentTx}
+        bundleName={subitemParentTx?.item_name ?? ''}
+        initialSubitem={editingSubitem}
+        nodes={nodes}
+        onClose={() => {
+          setSubitemParentTx(null);
+          setEditingSubitem(null);
+        }}
+        onSave={handleSaveSubitem}
+      />
+
       <IOSConfirmDialog
         open={!!confirmDelete}
         title="Delete Record?"
         message={`Delete "${confirmDelete?.item_name}" from purchase history?`}
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(null)}
+      />
+
+      <IOSConfirmDialog
+        open={!!confirmDeleteSub}
+        title="Delete Included Part?"
+        message={`Remove "${confirmDeleteSub?.name}" from this bundle?`}
+        onConfirm={handleDeleteSubitem}
+        onCancel={() => setConfirmDeleteSub(null)}
       />
     </div>
   );

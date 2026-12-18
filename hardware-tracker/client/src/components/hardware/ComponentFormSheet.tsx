@@ -14,7 +14,10 @@ interface ComponentFormSheetProps {
   transactions: Transaction[];
   onClose: () => void;
   onSave: (
-    payload: Partial<NodeComponent> & { linked_transaction_ids?: string[] }
+    payload: Partial<NodeComponent> & {
+      linked_transaction_ids?: string[];
+      linked_subitem_ids?: string[];
+    }
   ) => Promise<void>;
 }
 
@@ -32,6 +35,7 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
   const [summary, setSummary] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [linkedTxIds, setLinkedTxIds] = useState<string[]>([]);
+  const [linkedSubitemIds, setLinkedSubitemIds] = useState<string[]>([]);
   const [customFields, setCustomFields] = useState<CustomFieldItem[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -43,6 +47,7 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
       setSummary(initialComponent.summary);
       setQuantity(initialComponent.quantity || 1);
       setLinkedTxIds(initialComponent.linked_transactions?.map((t) => t.id) ?? []);
+      setLinkedSubitemIds(initialComponent.linked_subitems?.map((s) => s.id) ?? []);
       setCustomFields(initialComponent.custom_fields ?? []);
     } else {
       setCategory('CPU');
@@ -50,6 +55,7 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
       setSummary('');
       setQuantity(1);
       setLinkedTxIds([]);
+      setLinkedSubitemIds([]);
       setCustomFields([]);
     }
   }, [open, initialComponent]);
@@ -64,6 +70,7 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
         summary: summary.trim(),
         quantity: Math.max(1, quantity),
         linked_transaction_ids: linkedTxIds,
+        linked_subitem_ids: linkedSubitemIds,
         custom_fields: customFields.filter((f) => f.key.trim() || f.value.trim()),
       });
       onClose();
@@ -150,7 +157,7 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
             )}
           </div>
 
-          {linkedTxIds.length > 0 && (
+          {(linkedTxIds.length > 0 || linkedSubitemIds.length > 0) && (
             <div className="space-y-1.5">
               {linkedTxIds.map((id) => {
                 const tx = transactions.find((t) => t.id === id);
@@ -181,31 +188,82 @@ export const ComponentFormSheet: React.FC<ComponentFormSheetProps> = ({
                   </div>
                 );
               })}
+
+              {linkedSubitemIds.map((subId) => {
+                const parentTx = transactions.find((t) => (t.subitems ?? []).some((s) => s.id === subId));
+                const sub = parentTx?.subitems?.find((s) => s.id === subId);
+                if (!parentTx || !sub) return null;
+                return (
+                  <div
+                    key={subId}
+                    className="flex items-center justify-between rounded-[10px] bg-ios-indigo/10 px-3 py-2 text-[13px]"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-medium text-ios-label truncate block">
+                        {sub.name}
+                      </span>
+                      <span className="text-[11px] text-ios-indigo">
+                        From bundle: {parentTx.item_name} ({formatCurrency(parentTx.cost)})
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLinkedSubitemIds((prev) => prev.filter((x) => x !== subId))}
+                      className="ml-2 rounded p-1 text-ios-secondary hover:text-ios-red"
+                      title="Unlink bundle part"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
 
           <IOSSelect
             searchable
             value=""
-            placeholder="+ Link a purchase record…"
+            placeholder="+ Link a purchase record or bundle part…"
             onChange={(val) => {
-              if (val && !linkedTxIds.includes(val)) {
-                setLinkedTxIds((prev) => [...prev, val]);
+              if (!val) return;
+              if (val.startsWith('sub:')) {
+                const subId = val.slice(4);
+                if (!linkedSubitemIds.includes(subId)) {
+                  setLinkedSubitemIds((prev) => [...prev, subId]);
+                }
+              } else if (val.startsWith('tx:')) {
+                const txId = val.slice(3);
+                if (!linkedTxIds.includes(txId)) {
+                  setLinkedTxIds((prev) => [...prev, txId]);
+                }
               }
             }}
-            options={transactions
-              .filter((tx) => !linkedTxIds.includes(tx.id))
-              .map((tx) => ({
-                value: tx.id,
-                label: `${tx.item_name} — ${formatCurrency(tx.cost)}`,
-                sublabel: [
-                  tx.purchase_date,
-                  tx.vendor,
-                  tx.linked_node_name ? `Linked: ${tx.linked_node_name}` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-              }))}
+            options={[
+              ...transactions
+                .filter((tx) => !linkedTxIds.includes(tx.id))
+                .map((tx) => ({
+                  value: `tx:${tx.id}`,
+                  label: `${tx.item_name} — ${formatCurrency(tx.cost)}`,
+                  sublabel: [
+                    tx.purchase_date,
+                    tx.vendor,
+                    tx.linked_node_name ? `Linked: ${tx.linked_node_name}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                })),
+              ...transactions.flatMap((tx) =>
+                (tx.subitems ?? [])
+                  .filter((sub) => !linkedSubitemIds.includes(sub.id))
+                  .map((sub) => ({
+                    value: `sub:${sub.id}`,
+                    label: `↳ ${sub.name} (from ${tx.item_name})`,
+                    sublabel: `${sub.category} · Bundle ${formatCurrency(tx.cost)}${
+                      sub.linked_node_name ? ` · Currently in ${sub.linked_node_name}` : ''
+                    }`,
+                  }))
+              ),
+            ]}
           />
         </div>
 

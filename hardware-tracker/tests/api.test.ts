@@ -340,4 +340,53 @@ describe('Hardware Tracker API', () => {
     expect(updatedWd.model).toBe('WDC WD100EFAX-68LHPN0');
     expect(updatedWd.serial_number).toBe('WD10TB99');
   });
+
+  it('supports bundle sub-items, moving parts between nodes, and partial sale roll-ups', async () => {
+    const pc1 = await request(app).post('/api/nodes').send({ name: 'HP EliteDesk 800 G4' });
+    const pc2 = await request(app).post('/api/nodes').send({ name: 'Other PC' });
+    const pc2Storage = await request(app)
+      .post(`/api/nodes/${pc2.body.id}/components`)
+      .send({ category: 'Storage (Data)', model_spec: 'SanDisk 256GB NVMe', summary: '256GB' });
+
+    const bundleTx = await request(app)
+      .post('/api/transactions')
+      .send({
+        item_name: 'HP EliteDesk 800 G4 Bundle',
+        category: 'Server / PC',
+        cost: 200,
+        vendor: 'Facebook Marketplace',
+        subitems: [
+          { name: 'Intel Core i5-8500', category: 'CPU', linked_node_id: pc1.body.id },
+          { name: 'SK Hynix 16GB DDR4', category: 'RAM' },
+          {
+            name: 'SanDisk 256GB NVMe SSD',
+            category: 'Storage (Data)',
+            linked_node_id: pc2.body.id,
+            linked_component_id: pc2Storage.body.id,
+          },
+        ],
+      });
+    expect(bundleTx.status).toBe(201);
+    expect(bundleTx.body.subitems).toHaveLength(3);
+
+    const ramSub = bundleTx.body.subitems.find((s: { name: string }) => s.name === 'SK Hynix 16GB DDR4');
+    const soldSub = await request(app)
+      .put(`/api/transactions/subitems/${ramSub.id}`)
+      .send({ status: 'Sold', sold_price: 50, sold_date: '2026-12-19' });
+    expect(soldSub.status).toBe(200);
+    expect(soldSub.body.sold_price).toBe(50);
+
+    const txList = await request(app).get('/api/transactions');
+    expect(txList.body[0].effective_sold_price).toBe(50);
+
+    const dash = await request(app).get('/api/dashboard');
+    expect(dash.body.financials.total_spent).toBe(200);
+    expect(dash.body.financials.total_sold).toBe(50);
+    expect(dash.body.financials.net_cost).toBe(150);
+
+    const nodes = await request(app).get('/api/nodes');
+    const otherPc = nodes.body.find((n: { id: string }) => n.id === pc2.body.id);
+    expect(otherPc.components[0].linked_subitems).toHaveLength(1);
+    expect(otherPc.components[0].linked_subitems[0].bundle_name).toBe('HP EliteDesk 800 G4 Bundle');
+  });
 });

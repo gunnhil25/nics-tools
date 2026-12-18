@@ -151,6 +151,7 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
     payload: Partial<NodeComponent> & {
       linked_transaction_id?: string | null;
       linked_transaction_ids?: string[];
+      linked_subitem_ids?: string[];
     }
   ) => {
     if (!compSheetNode) return;
@@ -540,6 +541,17 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
                                       ×{comp.quantity}
                                     </span>
                                   )}
+                                  {comp.linked_subitems?.map((sub) => (
+                                    <button
+                                      key={sub.id}
+                                      type="button"
+                                      onClick={() => onOpenHistory?.()}
+                                      title={`Part "${sub.name}" from bundle "${sub.bundle_name}" (${formatCurrency(sub.bundle_cost)})`}
+                                      className="inline-flex items-center gap-1 rounded-[8px] bg-ios-indigo/15 px-2 py-1 text-[12px] font-medium text-ios-indigo hover:bg-ios-indigo/25 ios-press"
+                                    >
+                                      From: {sub.bundle_name}
+                                    </button>
+                                  ))}
                                 </div>
                               </td>
                               <td className={`${compact ? 'py-2' : 'py-3'} px-3 align-middle text-[14px] text-ios-label`}>
@@ -587,6 +599,17 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
                                       </button>
                                     );
                                   })()}
+                                  {comp.linked_subitems?.map((sub) => (
+                                    <button
+                                      key={sub.id}
+                                      type="button"
+                                      onClick={() => onOpenHistory?.()}
+                                      title={`Part "${sub.name}" from bundle "${sub.bundle_name}" (${formatCurrency(sub.bundle_cost)})`}
+                                      className="inline-flex items-center gap-1 rounded-[8px] bg-ios-indigo/15 px-2 py-1 text-[12px] font-medium text-ios-indigo hover:bg-ios-indigo/25 ios-press"
+                                    >
+                                      From: {sub.bundle_name}
+                                    </button>
+                                  ))}
                                 </div>
                               </td>
                               <td className={`${compact ? 'py-2' : 'py-3'} pl-3 pr-5 align-middle text-right`}>
@@ -628,6 +651,17 @@ export const HardwarePage: React.FC<HardwarePageProps> = ({
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
+                                  {comp.linked_subitems?.map((sub) => (
+                                    <button
+                                      key={sub.id}
+                                      type="button"
+                                      onClick={() => onOpenHistory?.()}
+                                      title={`Part "${sub.name}" from bundle "${sub.bundle_name}" (${formatCurrency(sub.bundle_cost)})`}
+                                      className="inline-flex items-center gap-1 rounded-[8px] bg-ios-indigo/15 px-2 py-1 text-[12px] font-medium text-ios-indigo hover:bg-ios-indigo/25 ios-press"
+                                    >
+                                      From: {sub.bundle_name}
+                                    </button>
+                                  ))}
                                 </div>
                               </td>
                             </tr>

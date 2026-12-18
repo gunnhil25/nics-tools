@@ -45,6 +45,7 @@ export function createSettingsRouter(db: DatabaseSync): Router {
       nodes: db.prepare('SELECT * FROM nodes').all(),
       node_components: db.prepare('SELECT * FROM node_components').all(),
       transactions: db.prepare('SELECT * FROM transactions').all(),
+      transaction_subitems: db.prepare('SELECT * FROM transaction_subitems').all(),
       drives: db.prepare('SELECT * FROM drives').all(),
       smart_snapshots: db.prepare('SELECT * FROM smart_snapshots').all(),
       wishlist_items: db.prepare('SELECT * FROM wishlist_items').all(),
@@ -66,6 +67,7 @@ export function createSettingsRouter(db: DatabaseSync): Router {
         DELETE FROM drives;
         DELETE FROM node_components;
         DELETE FROM nodes;
+        DELETE FROM transaction_subitems;
         DELETE FROM transactions;
         DELETE FROM wishlist_items;
         DELETE FROM custom_field_defs;
@@ -167,9 +169,33 @@ export function createSettingsRouter(db: DatabaseSync): Router {
         });
       }
 
+      if (Array.isArray(data.transaction_subitems)) {
+        const s = db.prepare(
+          'INSERT INTO transaction_subitems (id, transaction_id, name, category, quantity, sold_price, sold_date, buyer_notes, status, linked_node_id, linked_component_id, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        data.transaction_subitems.forEach((row: Record<string, unknown>, idx: number) => {
+          s.run(
+            String(row.id),
+            String(row.transaction_id),
+            String(row.name ?? ''),
+            String(row.category ?? 'CPU'),
+            Number(row.quantity ?? 1),
+            row.sold_price !== undefined && row.sold_price !== null ? Number(row.sold_price) : null,
+            String(row.sold_date ?? ''),
+            String(row.buyer_notes ?? ''),
+            String(row.status ?? 'Owned'),
+            typeof row.linked_node_id === 'string' ? row.linked_node_id : null,
+            typeof row.linked_component_id === 'string' ? row.linked_component_id : null,
+            typeof row.sort_order === 'number' ? row.sort_order : idx,
+            String(row.created_at ?? new Date().toISOString()),
+            String(row.updated_at ?? new Date().toISOString())
+          );
+        });
+      }
+
       if (Array.isArray(data.drives)) {
         const s = db.prepare(
-          'INSERT INTO drives (id, name, model, drive_type, interface, capacity_gb, capacity_label, serial_number, assigned_node_id, linked_transaction_id, status, description, custom_fields, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          'INSERT INTO drives (id, name, model, drive_type, interface, capacity_gb, capacity_label, serial_number, assigned_node_id, linked_transaction_id, linked_subitem_id, status, description, custom_fields, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         for (const row of data.drives) {
           s.run(
@@ -183,6 +209,7 @@ export function createSettingsRouter(db: DatabaseSync): Router {
             row.serial_number ?? '',
             row.assigned_node_id ?? null,
             row.linked_transaction_id ?? null,
+            row.linked_subitem_id ?? null,
             row.status ?? 'In Use',
             row.description ?? '',
             typeof row.custom_fields === 'string' ? row.custom_fields : JSON.stringify(row.custom_fields ?? []),
@@ -261,6 +288,7 @@ export function createSettingsRouter(db: DatabaseSync): Router {
       DELETE FROM drives;
       DELETE FROM node_components;
       DELETE FROM nodes;
+      DELETE FROM transaction_subitems;
       DELETE FROM transactions;
       DELETE FROM wishlist_items;
     `);
