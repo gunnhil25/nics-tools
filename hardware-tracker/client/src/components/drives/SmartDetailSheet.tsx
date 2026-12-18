@@ -71,11 +71,11 @@ export const SmartDetailSheet: React.FC<SmartDetailSheetProps> = ({
         </div>
       ) : active ? (
         <div className="space-y-4">
-          {/* Snapshot selector if multiple */}
-          {snapshots.length > 1 && (
-            <div className="flex items-center justify-between gap-2">
+          {/* Snapshot selector / info & delete */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {snapshots.length > 1 ? (
               <IOSSelect
-                className="flex-1"
+                className="flex-1 min-w-[220px]"
                 value={active.id}
                 onChange={setSelectedId}
                 options={snapshots.map((s) => ({
@@ -84,16 +84,21 @@ export const SmartDetailSheet: React.FC<SmartDetailSheetProps> = ({
                   sublabel: s.raw_format,
                 }))}
               />
-              <button
-                type="button"
-                onClick={() => handleDeleteSnap(active.id)}
-                className="rounded-[12px] p-2 text-ios-red hover:bg-ios-red/10 ios-press"
-                aria-label="Delete snapshot"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          )}
+            ) : (
+              <div className="text-[12px] text-ios-secondary">
+                Recorded {new Date(active.recorded_at).toLocaleString()} · {active.raw_format}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => handleDeleteSnap(active.id)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-ios-red/10 px-3 py-1.5 text-[12px] font-semibold text-ios-red hover:bg-ios-red/20 ios-press"
+              aria-label="Delete snapshot"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete Snapshot</span>
+            </button>
+          </div>
 
           {/* Key Vitals */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
