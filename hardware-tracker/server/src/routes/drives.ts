@@ -2,7 +2,11 @@ import { Router } from 'express';
 import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
 import { safeJsonParse, CustomFieldItem } from '../db/database.js';
-import { parseSmartData, ParsedSmartAttribute } from '../utils/smartParser.js';
+import {
+  parseSmartDataCandidates,
+  selectBestSmartCandidate,
+  ParsedSmartAttribute,
+} from '../utils/smartParser.js';
 
 interface DriveRow {
   id: string;
@@ -282,6 +286,39 @@ export function createDrivesRouter(db: DatabaseSync): Router {
     res.json(rows.map(formatSnapshot));
   });
 
+  router.post('/smart/inspect', (req, res) => {
+    const { rawPayload, driveId } = req.body ?? {};
+    if (!rawPayload || typeof rawPayload !== 'string' || !rawPayload.trim()) {
+      res.status(400).json({ error: 'rawPayload is required' });
+      return;
+    }
+
+    const candidates = parseSmartDataCandidates(rawPayload);
+    let hint: { name?: string; model?: string; serial_number?: string } | undefined;
+    if (typeof driveId === 'string' && driveId.trim()) {
+      const drive = db
+        .prepare('SELECT name, model, serial_number FROM drives WHERE id = ?')
+        .get(driveId.trim()) as { name: string; model: string; serial_number: string } | undefined;
+      if (drive) hint = drive;
+    }
+
+    const { selectedIndex } = selectBestSmartCandidate(candidates, hint);
+    res.json({
+      count: candidates.length,
+      recommendedIndex: selectedIndex,
+      candidates: candidates.map((c, index) => ({
+        index,
+        model: c.model,
+        serial_number: c.serial_number,
+        capacity_gb: c.capacity_gb,
+        health_status: c.health_status,
+        temperature_c: c.temperature_c,
+        power_on_hours: c.power_on_hours,
+        raw_format: c.raw_format,
+      })),
+    });
+  });
+
   router.post('/drives/:id/smart', (req, res) => {
     const drive = db.prepare('SELECT * FROM drives WHERE id = ?').get(req.params.id) as unknown as DriveRow | undefined;
     if (!drive) {
@@ -289,13 +326,19 @@ export function createDrivesRouter(db: DatabaseSync): Router {
       return;
     }
 
-    const { rawPayload, autoFill } = req.body ?? {};
+    const { rawPayload, autoFill, driveIndex } = req.body ?? {};
     if (!rawPayload || typeof rawPayload !== 'string' || !rawPayload.trim()) {
       res.status(400).json({ error: 'rawPayload is required' });
       return;
     }
 
-    const parsed = parseSmartData(rawPayload);
+    const candidates = parseSmartDataCandidates(rawPayload);
+    const { selected: parsed } = selectBestSmartCandidate(candidates, {
+      name: drive.name,
+      model: drive.model,
+      serial_number: drive.serial_number,
+      driveIndex: typeof driveIndex === 'number' ? driveIndex : undefined,
+    });
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
 
@@ -318,7 +361,7 @@ export function createDrivesRouter(db: DatabaseSync): Router {
       parsed.pending_sectors,
       parsed.data_units_written_tb,
       parsed.raw_format,
-      rawPayload,
+      parsed.raw_block,
       JSON.stringify(parsed.parsed_attributes)
     );
 

@@ -291,4 +291,53 @@ describe('Hardware Tracker API', () => {
     const txList = await request(app).get('/api/transactions');
     expect(txList.body[0].linked_drives).toHaveLength(2);
   });
+
+  it('inspects multi-drive CrystalDiskInfo paste and imports the selected drive index', async () => {
+    const wdDrive = await request(app).post('/api/drives').send({
+      name: 'WD 10TB HDD',
+      drive_type: '3.5" HDD',
+    });
+    expect(wdDrive.status).toBe(201);
+
+    const multiDump = `
+----------------------------------------------------------------------------
+ (01) Kingston SNV2S1000G
+----------------------------------------------------------------------------
+           Model : Kingston SNV2S1000G
+   Serial Number : KING123
+       Disk Size : 1000.2 GB
+   Health Status : Good (99 %)
+     Temperature : 33 C
+  Power On Hours : 900 hours
+
+----------------------------------------------------------------------------
+ (02) WDC WD100EFAX-68LHPN0
+----------------------------------------------------------------------------
+           Model : WDC WD100EFAX-68LHPN0
+   Serial Number : WD10TB99
+       Disk Size : 10000.8 GB
+   Health Status : Good
+     Temperature : 40 C
+  Power On Hours : 15200 hours
+`;
+
+    const inspectRes = await request(app)
+      .post('/api/smart/inspect')
+      .send({ rawPayload: multiDump, driveId: wdDrive.body.id });
+    expect(inspectRes.status).toBe(200);
+    expect(inspectRes.body.count).toBe(2);
+    expect(inspectRes.body.candidates[1].model).toBe('WDC WD100EFAX-68LHPN0');
+
+    const importRes = await request(app)
+      .post(`/api/drives/${wdDrive.body.id}/smart`)
+      .send({ rawPayload: multiDump, autoFill: true, driveIndex: 1 });
+    expect(importRes.status).toBe(201);
+    expect(importRes.body.temperature_c).toBe(40);
+    expect(importRes.body.power_on_hours).toBe(15200);
+
+    const drivesList = await request(app).get('/api/drives');
+    const updatedWd = drivesList.body.find((d: { id: string }) => d.id === wdDrive.body.id);
+    expect(updatedWd.model).toBe('WDC WD100EFAX-68LHPN0');
+    expect(updatedWd.serial_number).toBe('WD10TB99');
+  });
 });

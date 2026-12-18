@@ -339,6 +339,123 @@ function parseCrystalDiskInfo(raw: string): ParsedSmartResult {
   };
 }
 
+export interface ParsedSmartCandidate extends ParsedSmartResult {
+  raw_block: string;
+}
+
+export function extractCrystalDiskInfoBlocks(raw: string): string[] {
+  // Match numbered drive headers:
+  // ----------------------------------------------------------------------------
+  //  (01) Drive Name
+  // ----------------------------------------------------------------------------
+  const headerRegex = /^-{10,}\r?\n\s*\(\d+\)\s+.+\r?\n-{10,}/gm;
+  const matches = [...raw.matchAll(headerRegex)];
+
+  if (matches.length >= 2) {
+    const blocks: string[] = [];
+    for (let i = 0; i < matches.length; i++) {
+      const start = matches[i].index ?? 0;
+      const end = i + 1 < matches.length ? (matches[i + 1].index ?? raw.length) : raw.length;
+      const block = raw.slice(start, end).trim();
+      if (/^\s*Model\s*:/im.test(block)) {
+        blocks.push(block);
+      }
+    }
+    if (blocks.length > 0) return blocks;
+  }
+
+  // Fallback: split before each `Model :` line if multiple exist without dashed headers
+  const modelLineRegex = /^\s*Model\s*:/gim;
+  const modelMatches = [...raw.matchAll(modelLineRegex)];
+  if (modelMatches.length >= 2) {
+    const blocks: string[] = [];
+    for (let i = 0; i < modelMatches.length; i++) {
+      const start = modelMatches[i].index ?? 0;
+      const end = i + 1 < modelMatches.length ? (modelMatches[i + 1].index ?? raw.length) : raw.length;
+      blocks.push(raw.slice(start, end).trim());
+    }
+    return blocks;
+  }
+
+  return [raw];
+}
+
+export function parseSmartDataCandidates(rawInput: string): ParsedSmartCandidate[] {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return [{ ...parseSmartData(rawInput), raw_block: rawInput }];
+  }
+
+  if (
+    !trimmed.startsWith('{') &&
+    (/CrystalDiskInfo/i.test(trimmed) || (/^\s*Health Status\s*:/im.test(trimmed) && /^\s*Model\s*:/im.test(trimmed)))
+  ) {
+    const blocks = extractCrystalDiskInfoBlocks(trimmed);
+    if (blocks.length > 1) {
+      const parsed = blocks
+        .map((block) => ({ ...parseCrystalDiskInfo(block), raw_block: block }))
+        .filter((r) => r.model || r.serial_number || r.parsed_attributes.length > 0);
+      if (parsed.length > 0) {
+        return parsed;
+      }
+    }
+  }
+
+  return [{ ...parseSmartData(rawInput), raw_block: rawInput }];
+}
+
+export function selectBestSmartCandidate(
+  candidates: ParsedSmartCandidate[],
+  hint?: { name?: string; model?: string; serial_number?: string; driveIndex?: number }
+): { selected: ParsedSmartCandidate; selectedIndex: number } {
+  if (
+    hint?.driveIndex !== undefined &&
+    Number.isInteger(hint.driveIndex) &&
+    hint.driveIndex >= 0 &&
+    hint.driveIndex < candidates.length
+  ) {
+    return { selected: candidates[hint.driveIndex], selectedIndex: hint.driveIndex };
+  }
+
+  if (candidates.length <= 1 || !hint) {
+    return { selected: candidates[0], selectedIndex: 0 };
+  }
+
+  const targetSerial = (hint.serial_number ?? '').trim().toLowerCase();
+  const targetTokens = `${hint.model ?? ''} ${hint.name ?? ''}`
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 2);
+
+  let bestIdx = 0;
+  let bestScore = -1;
+
+  candidates.forEach((cand, idx) => {
+    let score = 0;
+    const candSerial = (cand.serial_number ?? '').trim().toLowerCase();
+    const candModel = (cand.model ?? '').toLowerCase();
+
+    if (targetSerial && candSerial && targetSerial === candSerial) {
+      score += 1000;
+    }
+
+    if (candModel && targetTokens.length > 0) {
+      for (const tok of targetTokens) {
+        if (candModel.includes(tok)) {
+          score += tok.length >= 4 ? 10 : 3;
+        }
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = idx;
+    }
+  });
+
+  return { selected: candidates[bestIdx], selectedIndex: bestIdx };
+}
+
 export function parseSmartData(rawInput: string): ParsedSmartResult {
   const trimmed = rawInput.trim();
   if (!trimmed) {

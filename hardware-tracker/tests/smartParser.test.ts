@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { parseSmartData } from '../server/src/utils/smartParser.js';
+import {
+  parseSmartData,
+  parseSmartDataCandidates,
+  selectBestSmartCandidate,
+} from '../server/src/utils/smartParser.js';
 
 describe('parseSmartData', () => {
   it('parses smartctl -a -j NVMe JSON output', () => {
@@ -114,5 +118,58 @@ C5 100 100 __0 000000000000 Current Pending Sector Count
     expect(result.wear_level_pct).toBe(2);
     expect(result.reallocated_sectors).toBe(0);
     expect(result.pending_sectors).toBe(0);
+  });
+
+  it('splits multi-drive CrystalDiskInfo Edit->Copy dumps and matches target drive', () => {
+    const multiDump = `
+----------------------------------------------------------------------------
+CrystalDiskInfo 9.2.2 (C) 2008-2024 hiyohiyo
+----------------------------------------------------------------------------
+
+-- Disk List ---------------------------------------------------------------
+ (01) Kingston SNV2S1000G : 1000.2 GB [0/0/0, pd1]
+ (02) WDC WD100EFAX-68LHPN0 : 10000.8 GB [1/0/0, pd2]
+
+----------------------------------------------------------------------------
+ (01) Kingston SNV2S1000G
+----------------------------------------------------------------------------
+           Model : Kingston SNV2S1000G
+   Serial Number : 50026B7686123456
+       Disk Size : 1000.2 GB
+   Health Status : Good (99 %)
+     Temperature : 34 C
+  Power On Hours : 1200 hours
+  Power On Count : 80 count
+
+----------------------------------------------------------------------------
+ (02) WDC WD100EFAX-68LHPN0
+----------------------------------------------------------------------------
+           Model : WDC WD100EFAX-68LHPN0
+   Serial Number : JEKL1234
+       Disk Size : 10000.8 GB
+   Health Status : Good
+     Temperature : 39 C
+  Power On Hours : 18500 hours
+  Power On Count : 142 count
+-- S.M.A.R.T. --------------------------------------------------------------
+ID Cur Wor Thr RawValues(6) Attribute Name
+05 100 100 _10 000000000000 Reallocated Sectors Count
+C5 100 100 __0 000000000000 Current Pending Sector Count
+`;
+    const candidates = parseSmartDataCandidates(multiDump);
+    expect(candidates).toHaveLength(2);
+    expect(candidates[0].model).toBe('Kingston SNV2S1000G');
+    expect(candidates[0].temperature_c).toBe(34);
+    expect(candidates[1].model).toBe('WDC WD100EFAX-68LHPN0');
+    expect(candidates[1].temperature_c).toBe(39);
+    expect(candidates[1].power_on_hours).toBe(18500);
+    expect(candidates[1].capacity_gb).toBe(10000.8);
+
+    const matched = selectBestSmartCandidate(candidates, {
+      name: 'WD 10TB HDD',
+      model: 'WDC WD100EFAX',
+    });
+    expect(matched.selectedIndex).toBe(1);
+    expect(matched.selected.serial_number).toBe('JEKL1234');
   });
 });

@@ -116,6 +116,23 @@ export interface SmartSnapshot {
   parsed_attributes: ParsedSmartAttribute[];
 }
 
+export interface SmartInspectCandidate {
+  index: number;
+  model: string | null;
+  serial_number: string | null;
+  capacity_gb: number | null;
+  health_status: 'PASSED' | 'WARNING' | 'FAILED' | 'UNKNOWN';
+  temperature_c: number | null;
+  power_on_hours: number | null;
+  raw_format: string;
+}
+
+export interface SmartInspectResult {
+  count: number;
+  recommendedIndex: number;
+  candidates: SmartInspectCandidate[];
+}
+
 export interface StorageDrive {
   id: string;
   name: string;

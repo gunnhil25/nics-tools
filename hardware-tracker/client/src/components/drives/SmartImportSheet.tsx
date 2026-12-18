@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, FileUp, Terminal } from 'lucide-react';
-import type { StorageDrive } from '../../types';
+import React, { useEffect, useState } from 'react';
+import { Check, ChevronDown, ChevronRight, Copy, FileUp, HardDrive, Terminal } from 'lucide-react';
+import { api } from '../../api/client';
+import type { SmartInspectResult, StorageDrive } from '../../types';
 import { IOSSheet } from '../ios/IOSSheet';
 import { IOSSwitch } from '../ios/IOSSwitch';
+import { IOSSelect } from '../ios/IOSSelect';
 import { useToast } from '../../contexts/ToastContext';
 
 interface SmartImportSheetProps {
   open: boolean;
   drive: StorageDrive | null;
   onClose: () => void;
-  onImport: (driveId: string, rawPayload: string, autoFill: boolean) => Promise<void>;
+  onImport: (driveId: string, rawPayload: string, autoFill: boolean, driveIndex?: number) => Promise<void>;
 }
 
 const COMMANDS = [
@@ -45,8 +47,36 @@ export const SmartImportSheet: React.FC<SmartImportSheetProps> = ({
   const [autoFill, setAutoFill] = useState(true);
   const [showGuide, setShowGuide] = useState(true);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [inspectResult, setInspectResult] = useState<SmartInspectResult | null>(null);
+  const [selectedDriveIndex, setSelectedDriveIndex] = useState<number>(0);
   const [saving, setSaving] = useState(false);
   const { showToast } = useToast();
+
+  useEffect(() => {
+    if (!open) {
+      setInspectResult(null);
+      setSelectedDriveIndex(0);
+      return;
+    }
+    const trimmed = rawPayload.trim();
+    if (!trimmed) {
+      setInspectResult(null);
+      setSelectedDriveIndex(0);
+      return;
+    }
+    const timer = setTimeout(() => {
+      api
+        .inspectSmartPayload(trimmed, drive?.id)
+        .then((res) => {
+          setInspectResult(res);
+          setSelectedDriveIndex(res.recommendedIndex);
+        })
+        .catch(() => {
+          setInspectResult(null);
+        });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [rawPayload, open, drive?.id]);
 
   const handleFile = (file: File | null) => {
     if (!file) return;
@@ -70,8 +100,14 @@ export const SmartImportSheet: React.FC<SmartImportSheetProps> = ({
     if (!drive || !rawPayload.trim()) return;
     setSaving(true);
     try {
-      await onImport(drive.id, rawPayload, autoFill);
+      await onImport(
+        drive.id,
+        rawPayload,
+        autoFill,
+        inspectResult && inspectResult.count > 1 ? selectedDriveIndex : undefined
+      );
       setRawPayload('');
+      setInspectResult(null);
       onClose();
     } finally {
       setSaving(false);
@@ -164,6 +200,42 @@ export const SmartImportSheet: React.FC<SmartImportSheetProps> = ({
             placeholder='Paste output from "smartctl -a -j /dev/sda", "smartctl -a", or CrystalDiskInfo…'
             className="w-full rounded-[12px] bg-ios-fill p-3 text-[12px] font-mono text-ios-label placeholder:text-ios-tertiary focus:outline-none focus:ring-2 focus:ring-ios-blue"
           />
+
+          {inspectResult && inspectResult.count > 1 && (
+            <div className="rounded-[14px] border border-ios-blue/35 bg-ios-blue/10 p-3.5 space-y-2.5">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-ios-blue">
+                <HardDrive className="h-4 w-4 shrink-0" />
+                <span>
+                  Detected {inspectResult.count} drives in CrystalDiskInfo paste — select which drive to import:
+                </span>
+              </div>
+              <IOSSelect
+                value={String(selectedDriveIndex)}
+                onChange={(val) => setSelectedDriveIndex(Number(val))}
+                options={inspectResult.candidates.map((c) => {
+                  const cap =
+                    c.capacity_gb && c.capacity_gb >= 1000
+                      ? `${Number.isInteger(c.capacity_gb / 1000) ? c.capacity_gb / 1000 : (c.capacity_gb / 1000).toFixed(1)} TB`
+                      : c.capacity_gb
+                      ? `${Math.round(c.capacity_gb)} GB`
+                      : null;
+                  const details = [
+                    cap,
+                    c.temperature_c !== null ? `${c.temperature_c}°C` : null,
+                    c.power_on_hours !== null ? `${c.power_on_hours.toLocaleString()}h` : null,
+                    c.serial_number ? `S/N ${c.serial_number}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  return {
+                    value: String(c.index),
+                    label: `(${c.index + 1}) ${c.model || 'Unknown Drive'}`,
+                    sublabel: details || undefined,
+                  };
+                })}
+              />
+            </div>
+          )}
 
           <div className="flex items-center justify-between pt-1">
             <div>

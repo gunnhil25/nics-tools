@@ -155,8 +155,13 @@ export const DrivesPage: React.FC<DrivesPageProps> = ({ onDataChanged, onOpenHis
     onDataChanged();
   };
 
-  const handleImportSmart = async (driveId: string, rawPayload: string, autoFill: boolean) => {
-    const snap = await api.importDriveSmart(driveId, rawPayload, autoFill);
+  const handleImportSmart = async (
+    driveId: string,
+    rawPayload: string,
+    autoFill: boolean,
+    driveIndex?: number
+  ) => {
+    const snap = await api.importDriveSmart(driveId, rawPayload, autoFill, driveIndex);
     showToast(`SMART imported (${snap.health_status})`);
     await load();
     onDataChanged();

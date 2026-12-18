@@ -5,6 +5,7 @@ import type {
   DashboardData,
   HardwareNode,
   NodeComponent,
+  SmartInspectResult,
   SmartSnapshot,
   StorageDrive,
   Transaction,
@@ -85,10 +86,15 @@ export const api = {
     request<StorageDrive>(`/api/drives/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteDrive: (id: string) => request<void>(`/api/drives/${id}`, { method: 'DELETE' }),
   getDriveSmart: (driveId: string) => request<SmartSnapshot[]>(`/api/drives/${driveId}/smart`),
-  importDriveSmart: (driveId: string, rawPayload: string, autoFill: boolean) =>
+  inspectSmartPayload: (rawPayload: string, driveId?: string) =>
+    request<SmartInspectResult>('/api/smart/inspect', {
+      method: 'POST',
+      body: JSON.stringify({ rawPayload, driveId }),
+    }),
+  importDriveSmart: (driveId: string, rawPayload: string, autoFill: boolean, driveIndex?: number) =>
     request<SmartSnapshot>(`/api/drives/${driveId}/smart`, {
       method: 'POST',
-      body: JSON.stringify({ rawPayload, autoFill }),
+      body: JSON.stringify({ rawPayload, autoFill, driveIndex }),
     }),
   deleteSmartSnapshot: (id: string) => request<void>(`/api/smart/${id}`, { method: 'DELETE' }),
 
