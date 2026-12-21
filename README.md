@@ -14,7 +14,6 @@ A personal monorepo of standalone utilities, small web apps, and scripts.
 | **`PC-Builder/`** | HTML5, Vanilla CSS, JS | PCPartPicker-style PC system builder with multi-build saving, curated + custom part catalog, compatibility checks, wattage &amp; budget tracking, and CSV/JSON/Markdown export. | [README](PC-Builder/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/PC-Builder/) |
 | **`pwrotate-tracker/`** | HTML5, Vanilla CSS, JS | Zero-secret credential hygiene and password rotation tracker with in-memory Bitwarden JSON sanitization, auto-triage, weekly focus queue, and backup export. | [README](pwrotate-tracker/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/pwrotate-tracker/) |
 | **`Appliance-Kwh/`** | HTML5, Vanilla CSS, JS | Household appliance kWh &amp; electricity cost calculator with nameplate specs (V, Hz, W, A), custom run durations, `localStorage` preset sidebar, household totals, and JSON/CSV export. | [README](Appliance-Kwh/README.md) | [Launch Webapp](https://gunnhil25.github.io/nics-tools/Appliance-Kwh/) |
-| **`hardware-tracker/`** | React, TypeScript, Express, SQLite, Docker | Self-hosted homelab hardware inventory, storage &amp; SMART health inspector, purchase/sold history, and wishlist web app. | [README](hardware-tracker/README.md) | Docker / GHCR |
 
 ---
 
@@ -26,12 +25,6 @@ nics-tools/
 ├── Appliance-Kwh/
 │   ├── README.md
 │   └── index.html
-├── hardware-tracker/
-│   ├── README.md
-│   ├── Dockerfile
-│   ├── docker-compose.yml
-│   ├── client/
-│   └── server/
 ├── PC-Builder/
 │   ├── README.md
 │   └── index.html
